@@ -30,12 +30,16 @@ export function HeroSection() {
         
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in" style={{ animationDelay: '0.3s' }}>
           <Button variant="hero" size="xl" asChild>
-            <Link to="/checkout">Get my preset</Link>
+            <Link to="/free-taste-test">Try it free</Link>
           </Button>
           <Button variant="heroOutline" size="xl" asChild>
-            <a href="#how-it-works">How it works</a>
+            <Link to="/checkout">Get my preset</Link>
           </Button>
         </div>
+        
+        <p className="text-sm text-muted-foreground mt-4 animate-fade-in" style={{ animationDelay: '0.4s' }}>
+          No payment required for free taste test
+        </p>
         
         {/* Scroll indicator */}
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">

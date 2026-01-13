@@ -52,6 +52,48 @@ export type Database = {
           },
         ]
       }
+      free_trials: {
+        Row: {
+          bass_preference: string
+          biggest_issue: string
+          created_at: string
+          device_type: string
+          email: string
+          eq_app: string
+          genres: string[]
+          id: string
+          name: string | null
+          presets_generated: Json | null
+          treble_sensitive: boolean
+        }
+        Insert: {
+          bass_preference: string
+          biggest_issue: string
+          created_at?: string
+          device_type: string
+          email: string
+          eq_app: string
+          genres: string[]
+          id?: string
+          name?: string | null
+          presets_generated?: Json | null
+          treble_sensitive?: boolean
+        }
+        Update: {
+          bass_preference?: string
+          biggest_issue?: string
+          created_at?: string
+          device_type?: string
+          email?: string
+          eq_app?: string
+          genres?: string[]
+          id?: string
+          name?: string | null
+          presets_generated?: Json | null
+          treble_sensitive?: boolean
+        }
+        Relationships: []
+      }
       intake: {
         Row: {
           created_at: string
