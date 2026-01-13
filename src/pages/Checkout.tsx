@@ -10,6 +10,7 @@ import { Check, CreditCard, Lock, ShieldCheck } from "lucide-react";
 import { PACKAGES, ADDON_TASTE } from "@/lib/constants";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { logger } from "@/lib/logger";
 
 export default function Checkout() {
   const [searchParams] = useSearchParams();
@@ -63,7 +64,7 @@ export default function Checkout() {
       
       navigate(`/intake?orderId=${order.id}`);
     } catch (error) {
-      console.error('Checkout error:', error);
+      logger.error('checkout', error);
       toast({
         title: "Something went wrong",
         description: "Please try again.",

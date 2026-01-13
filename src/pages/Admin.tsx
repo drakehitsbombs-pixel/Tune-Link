@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { StatusBadge } from "@/components/StatusBadge";
 import { 
   Select, 
@@ -19,10 +18,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Lock, LogOut, Plus, Search, Filter } from "lucide-react";
+import { LogOut, Plus, Search, Filter } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { ADMIN_PASSWORD, PACKAGES } from "@/lib/constants";
+import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { PACKAGES } from "@/lib/constants";
+import { logger } from "@/lib/logger";
 
 interface Order {
   id: string;
@@ -38,9 +39,8 @@ interface Order {
 export default function Admin() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user, isAdmin, loading: authLoading, signOut } = useAdminAuth();
   
-  const [authenticated, setAuthenticated] = useState(false);
-  const [password, setPassword] = useState('');
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -48,30 +48,20 @@ export default function Admin() {
   const [packageFilter, setPackageFilter] = useState<string>('all');
   
   useEffect(() => {
-    const isAuth = sessionStorage.getItem('admin_auth') === 'true';
-    if (isAuth) {
-      setAuthenticated(true);
-      fetchOrders();
+    if (!authLoading) {
+      if (!user) {
+        navigate('/admin/auth');
+      } else if (!isAdmin) {
+        navigate('/admin/auth');
+      } else {
+        fetchOrders();
+      }
     }
-  }, []);
+  }, [authLoading, user, isAdmin, navigate]);
   
-  const handleLogin = () => {
-    if (password === ADMIN_PASSWORD) {
-      sessionStorage.setItem('admin_auth', 'true');
-      setAuthenticated(true);
-      fetchOrders();
-    } else {
-      toast({
-        title: "Invalid password",
-        description: "Please try again.",
-        variant: "destructive",
-      });
-    }
-  };
-  
-  const handleLogout = () => {
-    sessionStorage.removeItem('admin_auth');
-    setAuthenticated(false);
+  const handleLogout = async () => {
+    await signOut();
+    navigate('/admin/auth');
   };
   
   const fetchOrders = async () => {
@@ -85,7 +75,7 @@ export default function Admin() {
       if (error) throw error;
       setOrders(data as Order[]);
     } catch (error) {
-      console.error('Error fetching orders:', error);
+      logger.error('fetchOrders', error);
       toast({
         title: "Error loading orders",
         description: "Please try again.",
@@ -138,7 +128,7 @@ export default function Admin() {
       
       fetchOrders();
     } catch (error) {
-      console.error('Error creating test order:', error);
+      logger.error('createTestOrder', error);
       toast({
         title: "Error creating test order",
         description: "Please try again.",
@@ -159,33 +149,10 @@ export default function Admin() {
     return matchesSearch && matchesStatus && matchesPackage;
   });
   
-  if (!authenticated) {
+  if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4">
-        <div className="glass-card p-8 max-w-sm w-full">
-          <div className="flex items-center justify-center mb-6">
-            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <Lock className="w-6 h-6 text-primary" />
-            </div>
-          </div>
-          <h1 className="font-display text-2xl font-bold text-center mb-6">Admin Login</h1>
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
-                className="mt-1.5"
-              />
-            </div>
-            <Button className="w-full" onClick={handleLogin}>
-              Login
-            </Button>
-          </div>
-        </div>
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
       </div>
     );
   }

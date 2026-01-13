@@ -88,5 +88,3 @@ export const TIPS_TYPES = [
   'Not sure',
   'Other',
 ] as const;
-
-export const ADMIN_PASSWORD = 'eqadmin2024';
