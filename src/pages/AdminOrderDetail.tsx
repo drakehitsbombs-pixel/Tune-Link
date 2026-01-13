@@ -18,12 +18,13 @@ import {
   ExternalLink, 
   Check,
   Download,
-  Trash2,
   RefreshCw
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { PACKAGES, ADDON_TASTE } from "@/lib/constants";
+import { logger } from "@/lib/logger";
 
 interface Order {
   id: string;
@@ -79,6 +80,7 @@ export default function AdminOrderDetail() {
   const { orderId } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user, isAdmin, loading: authLoading } = useAdminAuth();
   
   const [loading, setLoading] = useState(true);
   const [order, setOrder] = useState<Order | null>(null);
@@ -94,16 +96,17 @@ export default function AdminOrderDetail() {
   const [screenshotFiles, setScreenshotFiles] = useState<File[]>([]);
   
   useEffect(() => {
-    const isAuth = sessionStorage.getItem('admin_auth') === 'true';
-    if (!isAuth) {
-      navigate('/admin');
-      return;
+    if (!authLoading) {
+      if (!user || !isAdmin) {
+        navigate('/admin/auth');
+        return;
+      }
+      
+      if (orderId) {
+        fetchOrderDetails();
+      }
     }
-    
-    if (orderId) {
-      fetchOrderDetails();
-    }
-  }, [orderId]);
+  }, [authLoading, user, isAdmin, orderId, navigate]);
   
   const fetchOrderDetails = async () => {
     try {
@@ -156,7 +159,7 @@ export default function AdminOrderDetail() {
       
       setLoading(false);
     } catch (error) {
-      console.error('Error fetching order details:', error);
+      logger.error('fetchOrderDetails', error);
       toast({
         title: "Error loading order",
         description: "Please try again.",
@@ -184,7 +187,7 @@ export default function AdminOrderDetail() {
         description: `Order is now ${newStatus.replace('_', ' ')}.`,
       });
     } catch (error) {
-      console.error('Error updating status:', error);
+      logger.error('updateStatus', error);
       toast({
         title: "Error updating status",
         description: "Please try again.",
@@ -272,7 +275,7 @@ export default function AdminOrderDetail() {
       
       fetchOrderDetails();
     } catch (error) {
-      console.error('Error uploading deliverables:', error);
+      logger.error('uploadDeliverables', error);
       toast({
         title: "Error saving deliverables",
         description: "Please try again.",
@@ -298,7 +301,7 @@ export default function AdminOrderDetail() {
       
       fetchOrderDetails();
     } catch (error) {
-      console.error('Error resolving revision:', error);
+      logger.error('resolveRevision', error);
       toast({
         title: "Error updating revision",
         description: "Please try again.",
@@ -307,12 +310,44 @@ export default function AdminOrderDetail() {
     }
   };
   
-  const getFileUrl = (path: string) => {
-    const { data } = supabase.storage.from('uploads').getPublicUrl(path);
-    return data.publicUrl;
+  const getFileUrl = async (path: string) => {
+    const { data } = await supabase.storage
+      .from('uploads')
+      .createSignedUrl(path, 3600); // 1 hour expiry
+    return data?.signedUrl || '';
   };
   
-  if (loading) {
+  const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
+  
+  useEffect(() => {
+    const loadSignedUrls = async () => {
+      const urls: Record<string, string> = {};
+      
+      if (intake?.uploads) {
+        for (const path of intake.uploads) {
+          urls[path] = await getFileUrl(path);
+        }
+      }
+      
+      if (deliverable?.preset_file) {
+        urls[deliverable.preset_file] = await getFileUrl(deliverable.preset_file);
+      }
+      
+      if (deliverable?.screenshots) {
+        for (const path of deliverable.screenshots) {
+          urls[path] = await getFileUrl(path);
+        }
+      }
+      
+      setSignedUrls(urls);
+    };
+    
+    if (intake || deliverable) {
+      loadSignedUrls();
+    }
+  }, [intake, deliverable]);
+  
+  if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
@@ -427,7 +462,7 @@ export default function AdminOrderDetail() {
                   <div>
                     <span className="text-muted-foreground">Dislikes:</span>
                     <div className="flex flex-wrap gap-1 mt-1">
-                      {intake.dislikes.map((d, i) => (
+                      {intake.dislikes?.map((d, i) => (
                         <span key={i} className="px-2 py-0.5 bg-destructive/10 text-destructive text-xs rounded">
                           {d}
                         </span>
@@ -438,7 +473,7 @@ export default function AdminOrderDetail() {
                   <div>
                     <span className="text-muted-foreground">Goals:</span>
                     <div className="flex flex-wrap gap-1 mt-1">
-                      {intake.goals.map((g, i) => (
+                      {intake.goals?.map((g, i) => (
                         <span key={i} className="px-2 py-0.5 bg-primary/10 text-primary text-xs rounded">
                           {g}
                         </span>
@@ -449,7 +484,7 @@ export default function AdminOrderDetail() {
                   <div>
                     <span className="text-muted-foreground">Genres:</span>
                     <div className="flex flex-wrap gap-1 mt-1">
-                      {intake.genres.map((g, i) => (
+                      {intake.genres?.map((g, i) => (
                         <span key={i} className="px-2 py-0.5 bg-secondary text-xs rounded">
                           {g}
                         </span>
@@ -489,7 +524,7 @@ export default function AdminOrderDetail() {
                         {intake.uploads.map((file, i) => (
                           <a
                             key={i}
-                            href={getFileUrl(file)}
+                            href={signedUrls[file] || '#'}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="px-3 py-1.5 bg-secondary rounded text-xs flex items-center gap-1 hover:bg-secondary/80"
@@ -505,9 +540,8 @@ export default function AdminOrderDetail() {
               </div>
             ) : (
               <div className="glass-card p-6">
-                <p className="text-muted-foreground text-center py-4">
-                  Intake form not yet completed
-                </p>
+                <h2 className="font-display text-lg font-semibold mb-4">Intake Form</h2>
+                <p className="text-muted-foreground">Intake not yet completed.</p>
               </div>
             )}
             
@@ -517,46 +551,45 @@ export default function AdminOrderDetail() {
                 <h2 className="font-display text-lg font-semibold mb-4">Revision Requests</h2>
                 <div className="space-y-4">
                   {revisions.map((revision) => (
-                    <div key={revision.id} className={`p-4 rounded-lg ${revision.status === 'open' ? 'bg-warning/10 border border-warning/20' : 'bg-secondary/50'}`}>
+                    <div key={revision.id} className="border border-border rounded-lg p-4">
                       <div className="flex items-center justify-between mb-3">
                         <span className="text-sm text-muted-foreground">
                           {new Date(revision.requested_at).toLocaleString()}
                         </span>
-                        {revision.status === 'open' ? (
-                          <Button size="sm" onClick={() => resolveRevision(revision.id)}>
-                            <Check className="w-3 h-3" />
-                            Mark Resolved
-                          </Button>
-                        ) : (
-                          <span className="text-xs text-success flex items-center gap-1">
-                            <Check className="w-3 h-3" />
-                            Resolved
-                          </span>
-                        )}
+                        <span className={`text-xs px-2 py-1 rounded ${
+                          revision.status === 'open' 
+                            ? 'bg-warning/10 text-warning' 
+                            : 'bg-success/10 text-success'
+                        }`}>
+                          {revision.status}
+                        </span>
                       </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mb-3">
-                        <div>
-                          <span className="text-muted-foreground text-xs">Bass:</span>
-                          <p>{revision.bass_feedback || '-'}</p>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground text-xs">Treble:</span>
-                          <p>{revision.treble_feedback || '-'}</p>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground text-xs">Vocals:</span>
-                          <p>{revision.vocal_feedback || '-'}</p>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground text-xs">Fatigue:</span>
-                          <p>{revision.fatigue_feedback || '-'}</p>
-                        </div>
+                      <div className="grid sm:grid-cols-2 gap-2 text-sm">
+                        <p><span className="text-muted-foreground">Bass:</span> {revision.bass_feedback}</p>
+                        <p><span className="text-muted-foreground">Treble:</span> {revision.treble_feedback}</p>
+                        <p><span className="text-muted-foreground">Vocals:</span> {revision.vocal_feedback}</p>
+                        <p><span className="text-muted-foreground">Fatigue:</span> {revision.fatigue_feedback}</p>
                       </div>
                       {revision.track_notes && (
-                        <p className="text-sm"><span className="text-muted-foreground">Track:</span> {revision.track_notes}</p>
+                        <p className="text-sm mt-2">
+                          <span className="text-muted-foreground">Track:</span> {revision.track_notes}
+                        </p>
                       )}
                       {revision.extra_notes && (
-                        <p className="text-sm mt-1"><span className="text-muted-foreground">Notes:</span> {revision.extra_notes}</p>
+                        <p className="text-sm mt-2">
+                          <span className="text-muted-foreground">Notes:</span> {revision.extra_notes}
+                        </p>
+                      )}
+                      {revision.status === 'open' && (
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="mt-3"
+                          onClick={() => resolveRevision(revision.id)}
+                        >
+                          <Check className="w-3 h-3" />
+                          Mark Resolved
+                        </Button>
                       )}
                     </div>
                   ))}
@@ -567,9 +600,9 @@ export default function AdminOrderDetail() {
           
           {/* Sidebar */}
           <div className="space-y-6">
-            {/* Status Control */}
+            {/* Status Update */}
             <div className="glass-card p-6">
-              <h2 className="font-display text-lg font-semibold mb-4">Update Status</h2>
+              <h3 className="font-semibold mb-4">Update Status</h3>
               <Select value={order.status} onValueChange={updateStatus}>
                 <SelectTrigger>
                   <SelectValue />
@@ -584,35 +617,22 @@ export default function AdminOrderDetail() {
             
             {/* Upload Deliverables */}
             <div className="glass-card p-6">
-              <h2 className="font-display text-lg font-semibold mb-4">Deliverables</h2>
+              <h3 className="font-semibold mb-4">Deliverables</h3>
               <div className="space-y-4">
                 <div>
                   <Label>Preset File</Label>
                   <div className="mt-1.5">
-                    {deliverable?.preset_file && !presetFile && (
-                      <a 
-                        href={getFileUrl(deliverable.preset_file)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm text-primary hover:underline flex items-center gap-1 mb-2"
-                      >
-                        <Download className="w-3 h-3" />
-                        Current preset
-                      </a>
-                    )}
-                    <label className="cursor-pointer">
-                      <div className="flex items-center gap-2 px-4 py-2 border border-dashed border-border rounded-lg hover:border-primary/50 transition-colors">
-                        <Upload className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-sm text-muted-foreground">
-                          {presetFile ? presetFile.name : 'Upload preset'}
-                        </span>
+                    {deliverable?.preset_file ? (
+                      <div className="flex items-center gap-2 text-sm mb-2">
+                        <Check className="w-4 h-4 text-success" />
+                        <span>File uploaded</span>
                       </div>
-                      <input
-                        type="file"
-                        onChange={(e) => setPresetFile(e.target.files?.[0] || null)}
-                        className="hidden"
-                      />
-                    </label>
+                    ) : null}
+                    <Input
+                      type="file"
+                      onChange={(e) => setPresetFile(e.target.files?.[0] || null)}
+                      className="text-sm"
+                    />
                   </div>
                 </div>
                 
@@ -620,35 +640,17 @@ export default function AdminOrderDetail() {
                   <Label>Screenshots</Label>
                   <div className="mt-1.5">
                     {deliverable?.screenshots && deliverable.screenshots.length > 0 && (
-                      <div className="flex flex-wrap gap-2 mb-2">
-                        {deliverable.screenshots.map((s, i) => (
-                          <a
-                            key={i}
-                            href={getFileUrl(s)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="w-12 h-12 rounded overflow-hidden border border-border hover:border-primary"
-                          >
-                            <img src={getFileUrl(s)} alt="" className="w-full h-full object-cover" />
-                          </a>
-                        ))}
-                      </div>
+                      <p className="text-sm text-muted-foreground mb-2">
+                        {deliverable.screenshots.length} screenshot(s) uploaded
+                      </p>
                     )}
-                    <label className="cursor-pointer">
-                      <div className="flex items-center gap-2 px-4 py-2 border border-dashed border-border rounded-lg hover:border-primary/50 transition-colors">
-                        <Upload className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-sm text-muted-foreground">
-                          {screenshotFiles.length > 0 ? `${screenshotFiles.length} file(s)` : 'Add screenshots'}
-                        </span>
-                      </div>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        onChange={(e) => setScreenshotFiles(Array.from(e.target.files || []))}
-                        className="hidden"
-                      />
-                    </label>
+                    <Input
+                      type="file"
+                      multiple
+                      accept="image/*"
+                      onChange={(e) => setScreenshotFiles(Array.from(e.target.files || []))}
+                      className="text-sm"
+                    />
                   </div>
                 </div>
                 
@@ -658,7 +660,7 @@ export default function AdminOrderDetail() {
                     id="tutorial"
                     value={tutorialLink}
                     onChange={(e) => setTutorialLink(e.target.value)}
-                    placeholder="YouTube or Loom link"
+                    placeholder="YouTube or Loom URL"
                     className="mt-1.5"
                   />
                 </div>
@@ -671,6 +673,7 @@ export default function AdminOrderDetail() {
                     onChange={(e) => setDeliveryNotes(e.target.value)}
                     placeholder="What this EQ is doing..."
                     className="mt-1.5"
+                    rows={3}
                   />
                 </div>
                 
@@ -679,17 +682,8 @@ export default function AdminOrderDetail() {
                   onClick={handleUploadDeliverables}
                   disabled={saving}
                 >
-                  {saving ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Check className="w-4 h-4" />
-                      Save & Deliver
-                    </>
-                  )}
+                  <Upload className="w-4 h-4" />
+                  {saving ? 'Saving...' : 'Save Deliverables'}
                 </Button>
               </div>
             </div>
