@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Check, CreditCard, Lock, ShieldCheck } from "lucide-react";
+import { Check, CreditCard, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { PACKAGES, ADDON_TASTE } from "@/lib/constants";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -18,11 +18,39 @@ export default function Checkout() {
   const { toast } = useToast();
   
   const initialPackage = searchParams.get('package') === 'fullsession' ? 'fullsession' : 'tuneup';
+  const fromTrialId = searchParams.get('from_trial');
+  
   const [selectedPackage, setSelectedPackage] = useState<'tuneup' | 'fullsession'>(initialPackage);
   const [addonTaste, setAddonTaste] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
+  const [trialData, setTrialData] = useState<{ device_type: string; eq_app: string; treble_sensitive: boolean; bass_preference: string; genres: string[]; biggest_issue: string } | null>(null);
+
+  // Prefill from trial if coming from free trial
+  useEffect(() => {
+    if (fromTrialId) {
+      supabase
+        .from('free_trials')
+        .select('name, email, device_type, eq_app, treble_sensitive, bass_preference, genres, biggest_issue')
+        .eq('id', fromTrialId)
+        .single()
+        .then(({ data, error }) => {
+          if (!error && data) {
+            setName(data.name || '');
+            setEmail(data.email || '');
+            setTrialData({
+              device_type: data.device_type,
+              eq_app: data.eq_app,
+              treble_sensitive: data.treble_sensitive ?? false,
+              bass_preference: data.bass_preference,
+              genres: data.genres || [],
+              biggest_issue: data.biggest_issue,
+            });
+          }
+        });
+    }
+  }, [fromTrialId]);
   
   const basePrice = PACKAGES[selectedPackage].price;
   const addonPrice = addonTaste ? ADDON_TASTE.price : 0;
@@ -62,7 +90,12 @@ export default function Checkout() {
         description: "Redirecting to intake form...",
       });
       
-      navigate(`/intake?orderId=${order.id}`);
+      // Pass trial data to intake if available
+      const intakeParams = new URLSearchParams({ orderId: order.id });
+      if (trialData) {
+        intakeParams.set('prefill', JSON.stringify(trialData));
+      }
+      navigate(`/intake?${intakeParams.toString()}`);
     } catch (error) {
       logger.error('checkout', error);
       toast({
