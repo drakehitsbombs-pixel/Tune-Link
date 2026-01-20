@@ -1,17 +1,28 @@
-import { Link } from "react-router-dom";
-import { Search, Zap, Target, Download, Headphones, Sparkles } from "lucide-react";
+import { useState, useMemo, useCallback } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Search, Zap, Target, Download, Headphones, Sparkles, Ear } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import modelsData from "@/data/models.json";
+import { HeadphoneModel } from "@/types/audio";
 
-const popularModels = [
-  { id: "hd600", name: "Sennheiser HD 600", type: "Open-back" },
-  { id: "dt770", name: "Beyerdynamic DT 770", type: "Closed-back" },
-  { id: "sundara", name: "HiFiMAN Sundara", type: "Planar" },
-  { id: "ie300", name: "Sennheiser IE 300", type: "IEM" },
-  { id: "blessing2", name: "Moondrop Blessing 2", type: "IEM" },
-  { id: "hd560s", name: "Sennheiser HD 560S", type: "Open-back" },
-];
+const models = modelsData as HeadphoneModel[];
+
+const popularModelIds = ["hd600", "dt770-80", "sundara", "blessing2", "hd560s", "k371"];
+const popularModels = models.filter(m => popularModelIds.includes(m.id));
 
 const howItWorks = [
   {
@@ -32,6 +43,27 @@ const howItWorks = [
 ];
 
 export default function Home() {
+  const navigate = useNavigate();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredModels = useMemo(() => {
+    if (!searchQuery) return models.slice(0, 8);
+    const query = searchQuery.toLowerCase();
+    return models.filter(
+      m =>
+        m.name.toLowerCase().includes(query) ||
+        m.brand.toLowerCase().includes(query) ||
+        m.tags.some(t => t.toLowerCase().includes(query))
+    );
+  }, [searchQuery]);
+
+  const handleSelectModel = useCallback((modelId: string) => {
+    setSearchOpen(false);
+    setSearchQuery("");
+    navigate(`/model/${modelId}?mode=simple`);
+  }, [navigate]);
+
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
@@ -44,19 +76,67 @@ export default function Home() {
             Generate EQ in one click.
           </h1>
           
-          {/* Big Search Bar */}
+          {/* Big Search Bar with Autocomplete */}
           <div className="relative max-w-xl mx-auto mt-10 mb-12">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-            <Input 
-              placeholder="Search for a headphone model..." 
-              className="pl-12 pr-4 py-6 text-lg bg-card border-border rounded-xl shadow-lg"
-              disabled
-            />
+            <Popover open={searchOpen} onOpenChange={setSearchOpen}>
+              <PopoverTrigger asChild>
+                <div className="relative cursor-pointer">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                  <Input 
+                    placeholder="Search for a headphone model..." 
+                    className="pl-12 pr-4 py-6 text-lg bg-card border-border rounded-xl shadow-lg cursor-pointer"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      if (!searchOpen) setSearchOpen(true);
+                    }}
+                    onFocus={() => setSearchOpen(true)}
+                  />
+                </div>
+              </PopoverTrigger>
+              <PopoverContent 
+                className="w-[var(--radix-popover-trigger-width)] p-0 bg-card border-border" 
+                align="start"
+                sideOffset={4}
+              >
+                <Command className="bg-transparent">
+                  <CommandList>
+                    <CommandEmpty>No models found.</CommandEmpty>
+                    <CommandGroup heading="Models">
+                      {filteredModels.map((model) => (
+                        <CommandItem
+                          key={model.id}
+                          value={`${model.brand} ${model.name}`}
+                          onSelect={() => handleSelectModel(model.id)}
+                          className="cursor-pointer"
+                        >
+                          <div className="flex items-center gap-3 w-full">
+                            {model.type === "IEM" ? (
+                              <Ear className="w-4 h-4 text-primary shrink-0" />
+                            ) : (
+                              <Headphones className="w-4 h-4 text-primary shrink-0" />
+                            )}
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium truncate">
+                                {model.brand} {model.name}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {model.type} • {model.tags.slice(0, 2).join(", ")}
+                              </p>
+                            </div>
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
 
           {/* Mode Selection Cards */}
           <div className="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto">
-            <Link to="/model/demo?mode=simple">
+            <Link to="/model/hd600?mode=simple">
               <Card className="glass-card hover:border-primary/50 transition-all cursor-pointer group h-full">
                 <CardHeader className="pb-3">
                   <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
@@ -73,7 +153,7 @@ export default function Home() {
               </Card>
             </Link>
 
-            <Link to="/model/demo?mode=pro">
+            <Link to="/model/hd600?mode=pro">
               <Card className="glass-card hover:border-primary/50 transition-all cursor-pointer group h-full">
                 <CardHeader className="pb-3">
                   <div className="w-12 h-12 rounded-lg bg-secondary flex items-center justify-center mb-3 group-hover:bg-secondary/80 transition-colors">
@@ -124,14 +204,18 @@ export default function Home() {
           </h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
             {popularModels.map((model) => (
-              <Link key={model.id} to={`/model/${model.id}`}>
+              <Link key={model.id} to={`/model/${model.id}?mode=simple`}>
                 <Card className="glass-card hover:border-primary/50 transition-all cursor-pointer">
                   <CardContent className="p-4 flex items-center gap-4">
                     <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center shrink-0">
-                      <Headphones className="w-5 h-5 text-muted-foreground" />
+                      {model.type === "IEM" ? (
+                        <Ear className="w-5 h-5 text-muted-foreground" />
+                      ) : (
+                        <Headphones className="w-5 h-5 text-muted-foreground" />
+                      )}
                     </div>
                     <div className="min-w-0">
-                      <p className="font-medium truncate">{model.name}</p>
+                      <p className="font-medium truncate">{model.brand} {model.name}</p>
                       <p className="text-xs text-muted-foreground">{model.type}</p>
                     </div>
                   </CardContent>
