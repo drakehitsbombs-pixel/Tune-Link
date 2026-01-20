@@ -1,15 +1,20 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { Menu, PanelLeftClose, PanelRightClose, Sparkles, Zap } from "lucide-react";
+import { Menu, PanelLeftClose, PanelRightClose, Sparkles, Zap, Headphones, Ear } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Drawer, DrawerContent, DrawerTrigger } from "@/components/ui/drawer";
 import { LeftSidebar } from "@/components/model-viewer/LeftSidebar";
 import { GraphArea } from "@/components/model-viewer/GraphArea";
 import { EQAssistantPanel } from "@/components/model-viewer/EQAssistantPanel";
 import { useIsMobile } from "@/hooks/use-mobile";
+import modelsData from "@/data/models.json";
+import { HeadphoneModel } from "@/types/audio";
+
+const models = modelsData as HeadphoneModel[];
 
 export default function ModelViewer() {
   const { id } = useParams();
@@ -20,11 +25,25 @@ export default function ModelViewer() {
   const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [mobileLeftOpen, setMobileLeftOpen] = useState(false);
-  const [mobileRightOpen, setMobileRightOpen] = useState(false);
+  const [comparisonModels, setComparisonModels] = useState<HeadphoneModel[]>([]);
+  const [selectedTarget, setSelectedTarget] = useState("harman");
+
+  // Find current model
+  const currentModel = models.find(m => m.id === id) || null;
 
   const toggleMode = () => {
     setSearchParams({ mode: isProMode ? "simple" : "pro" });
   };
+
+  const handleAddComparison = useCallback((model: HeadphoneModel) => {
+    if (comparisonModels.length < 3 && !comparisonModels.find(m => m.id === model.id)) {
+      setComparisonModels(prev => [...prev, model]);
+    }
+  }, [comparisonModels]);
+
+  const handleRemoveComparison = useCallback((modelId: string) => {
+    setComparisonModels(prev => prev.filter(m => m.id !== modelId));
+  }, []);
 
   // Mobile layout
   if (isMobile) {
@@ -40,7 +59,15 @@ export default function ModelViewer() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 p-0">
-              <LeftSidebar isProMode={isProMode} />
+              <LeftSidebar 
+                isProMode={isProMode} 
+                currentModel={currentModel}
+                comparisonModels={comparisonModels}
+                onAddComparison={handleAddComparison}
+                onRemoveComparison={handleRemoveComparison}
+                selectedTarget={selectedTarget}
+                onTargetChange={setSelectedTarget}
+              />
             </SheetContent>
           </Sheet>
 
@@ -50,6 +77,27 @@ export default function ModelViewer() {
             <Zap className={`w-4 h-4 ${isProMode ? "text-primary" : "text-muted-foreground"}`} />
           </div>
         </div>
+
+        {/* Model Info */}
+        {currentModel && (
+          <div className="p-3 border-b border-border bg-card/30">
+            <div className="flex items-center gap-3">
+              {currentModel.type === "IEM" ? (
+                <Ear className="w-5 h-5 text-primary" />
+              ) : (
+                <Headphones className="w-5 h-5 text-primary" />
+              )}
+              <div>
+                <h1 className="font-display font-semibold">{currentModel.brand} {currentModel.name}</h1>
+                <div className="flex gap-1 mt-1">
+                  {currentModel.tags.slice(0, 3).map(tag => (
+                    <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Graph Area */}
         <div className="flex-1 p-4">
@@ -89,7 +137,15 @@ export default function ModelViewer() {
               <PanelLeftClose className="w-4 h-4" />
             </Button>
           </div>
-          <LeftSidebar isProMode={isProMode} />
+          <LeftSidebar 
+            isProMode={isProMode} 
+            currentModel={currentModel}
+            comparisonModels={comparisonModels}
+            onAddComparison={handleAddComparison}
+            onRemoveComparison={handleRemoveComparison}
+            selectedTarget={selectedTarget}
+            onTargetChange={setSelectedTarget}
+          />
         </div>
       )}
 
@@ -97,7 +153,7 @@ export default function ModelViewer() {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
         <div className="flex items-center justify-between p-3 border-b border-border bg-card/30">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             {!leftSidebarOpen && (
               <Button 
                 variant="ghost" 
@@ -108,9 +164,27 @@ export default function ModelViewer() {
                 <Menu className="w-4 h-4" />
               </Button>
             )}
-            <span className="text-sm text-muted-foreground">
-              Model: <span className="text-foreground font-medium">{id || "demo"}</span>
-            </span>
+            {currentModel ? (
+              <div className="flex items-center gap-3">
+                {currentModel.type === "IEM" ? (
+                  <Ear className="w-5 h-5 text-primary" />
+                ) : (
+                  <Headphones className="w-5 h-5 text-primary" />
+                )}
+                <div>
+                  <h1 className="font-display font-semibold text-lg">{currentModel.brand} {currentModel.name}</h1>
+                  <div className="flex gap-1 mt-0.5">
+                    {currentModel.tags.slice(0, 3).map(tag => (
+                      <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <span className="text-sm text-muted-foreground">
+                Model not found: {id}
+              </span>
+            )}
           </div>
 
           {/* Mode Toggle */}
