@@ -223,7 +223,8 @@ export default function ModelViewer() {
     target: targetCurve,
     channelMode,
     smoothing,
-    showTarget
+    showTarget,
+    isProMode
   };
 
   const sidebarProps = {

@@ -9,6 +9,7 @@ interface GraphAreaProps {
   channelMode: ChannelMode;
   smoothing: number;
   showTarget: boolean;
+  isProMode?: boolean;
 }
 
 export function GraphArea({
@@ -17,7 +18,8 @@ export function GraphArea({
   target,
   channelMode,
   smoothing,
-  showTarget
+  showTarget,
+  isProMode = false
 }: GraphAreaProps) {
   const { graphData, curveConfigs, yDomain } = useFrequencyGraph({
     currentModel,
@@ -35,6 +37,7 @@ export function GraphArea({
           data={graphData}
           curveConfigs={curveConfigs}
           yDomain={yDomain}
+          isProMode={isProMode}
         />
       </div>
     </div>
