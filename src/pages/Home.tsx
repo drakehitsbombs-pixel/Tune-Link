@@ -67,9 +67,9 @@ export default function Home() {
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
-      <section className="py-16 md:py-24 px-4">
+      <section className="py-12 md:py-20 px-4">
         <div className="container-tight text-center">
-          <h1 className="font-display text-3xl md:text-5xl font-bold mb-6 leading-tight">
+          <h1 className="font-display text-3xl md:text-5xl font-bold mb-5 leading-tight">
             Find your headphone.{" "}
             <span className="text-gradient">See the curve.</span>
             <br />
@@ -77,7 +77,7 @@ export default function Home() {
           </h1>
           
           {/* Big Search Bar with Autocomplete */}
-          <div className="relative max-w-xl mx-auto mt-10 mb-12">
+          <div className="relative max-w-xl mx-auto mt-8 mb-10">
             <Popover open={searchOpen} onOpenChange={setSearchOpen}>
               <PopoverTrigger asChild>
                 <div className="relative cursor-pointer">
@@ -137,9 +137,9 @@ export default function Home() {
           {/* Mode Selection Cards */}
           <div className="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto">
             <Link to="/model/hd600?mode=simple">
-              <Card className="glass-card hover:border-primary/50 transition-all cursor-pointer group h-full">
+              <Card className="glass-card card-interactive cursor-pointer group h-full">
                 <CardHeader className="pb-3">
-                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
+                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-all duration-200">
                     <Sparkles className="w-6 h-6 text-primary" />
                   </div>
                   <CardTitle className="text-xl">Simple Mode</CardTitle>
@@ -154,9 +154,9 @@ export default function Home() {
             </Link>
 
             <Link to="/model/hd600?mode=pro">
-              <Card className="glass-card hover:border-primary/50 transition-all cursor-pointer group h-full">
+              <Card className="glass-card card-interactive cursor-pointer group h-full">
                 <CardHeader className="pb-3">
-                  <div className="w-12 h-12 rounded-lg bg-secondary flex items-center justify-center mb-3 group-hover:bg-secondary/80 transition-colors">
+                  <div className="w-12 h-12 rounded-lg bg-secondary flex items-center justify-center mb-3 group-hover:bg-secondary/80 transition-all duration-200">
                     <Zap className="w-6 h-6 text-foreground" />
                   </div>
                   <CardTitle className="text-xl">Pro Mode</CardTitle>
@@ -174,9 +174,9 @@ export default function Home() {
       </section>
 
       {/* How it Works */}
-      <section className="py-16 bg-card/30">
+      <section className="py-14 bg-card/30">
         <div className="container-wide">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-center mb-12">
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-center mb-10">
             How it works
           </h2>
           <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
@@ -197,15 +197,15 @@ export default function Home() {
       </section>
 
       {/* Popular Models */}
-      <section className="py-16">
+      <section className="py-14">
         <div className="container-wide">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-center mb-12">
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-center mb-10">
             Popular models
           </h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
             {popularModels.map((model) => (
               <Link key={model.id} to={`/model/${model.id}?mode=simple`}>
-                <Card className="glass-card hover:border-primary/50 transition-all cursor-pointer">
+                <Card className="glass-card card-interactive cursor-pointer">
                   <CardContent className="p-4 flex items-center gap-4">
                     <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center shrink-0">
                       {model.type === "IEM" ? (
