@@ -13,7 +13,8 @@ import {
   Lock,
   User,
   Loader2,
-  Trash2
+  Trash2,
+  Compass
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +37,7 @@ import { useAuthContext } from "@/contexts/AuthContext";
 import { TuneFiltersDisplay } from "@/components/tune/TuneFiltersDisplay";
 import { TuneExportDropdown } from "@/components/tune/TuneExportDropdown";
 import { EditTuneModal } from "@/components/tune/EditTuneModal";
+import { VisibilityControls } from "@/components/tune/VisibilityControls";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import modelsData from "@/data/models.json";
@@ -157,24 +159,40 @@ export default function TuneDetail() {
           </div>
 
           {/* Actions */}
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={handleShare}>
-              {shareCopied ? (
-                <Check className="w-4 h-4 mr-2 text-green-500" />
-              ) : (
-                <Share2 className="w-4 h-4 mr-2" />
-              )}
-              Share
-            </Button>
-            
-            {isOwner && (
-              <Button variant="outline" size="sm" onClick={() => setEditModalOpen(true)}>
-                <Settings className="w-4 h-4 mr-2" />
-                Edit
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+            {/* Visibility controls for owner */}
+            {isOwner && <VisibilityControls tune={tune} />}
+
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={handleShare}>
+                {shareCopied ? (
+                  <Check className="w-4 h-4 mr-2 text-green-500" />
+                ) : (
+                  <Share2 className="w-4 h-4 mr-2" />
+                )}
+                Share
               </Button>
-            )}
+              
+              {isOwner && (
+                <Button variant="outline" size="sm" onClick={() => setEditModalOpen(true)}>
+                  <Settings className="w-4 h-4 mr-2" />
+                  Edit
+                </Button>
+              )}
+            </div>
           </div>
         </div>
+
+        {/* Public indicator with link to Explore */}
+        {tune.visibility === "public" && (
+          <Link
+            to="/explore"
+            className="inline-flex items-center gap-1.5 text-xs text-green-600 hover:text-green-700 transition-colors"
+          >
+            <Compass className="w-3 h-3" />
+            Listed on Explore
+          </Link>
+        )}
 
         {/* Creator info */}
         {tune.owner && (

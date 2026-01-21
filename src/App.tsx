@@ -14,6 +14,7 @@ import Following from "@/pages/Following";
 import Library from "@/pages/Library";
 import Feed from "@/pages/Feed";
 import TuneDetail from "@/pages/TuneDetail";
+import Explore from "@/pages/Explore";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,6 +31,7 @@ const App = () => (
               <Route path="/" element={<Home />} />
               <Route path="/model/:id" element={<ModelViewer />} />
               <Route path="/tune/:id" element={<TuneDetail />} />
+              <Route path="/explore" element={<Explore />} />
               <Route path="/learn" element={<Learn />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/u/:username" element={<Profile />} />
