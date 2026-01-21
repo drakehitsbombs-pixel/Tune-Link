@@ -320,6 +320,78 @@ export type Database = {
           },
         ]
       }
+      tune_likes: {
+        Row: {
+          created_at: string
+          id: string
+          tune_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          tune_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          tune_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tune_likes_tune_id_fkey"
+            columns: ["tune_id"]
+            isOneToOne: false
+            referencedRelation: "tunes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tune_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tune_saves: {
+        Row: {
+          created_at: string
+          id: string
+          tune_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          tune_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          tune_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tune_saves_tune_id_fkey"
+            columns: ["tune_id"]
+            isOneToOne: false
+            referencedRelation: "tunes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tune_saves_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tunes: {
         Row: {
           channel: string | null
