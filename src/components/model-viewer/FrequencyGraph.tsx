@@ -16,6 +16,7 @@ import { RegionLabels } from "./graph/RegionLabels";
 import { InspectMarkers } from "./graph/InspectMarkers";
 import { EnhancedLegend } from "./graph/EnhancedLegend";
 import { useGraphInteraction } from "./graph/useGraphInteraction";
+import { GraphErrorBoundary, CurveDataWarning } from "./graph/GraphErrorBoundary";
 
 interface FrequencyGraphProps {
   data: GraphDataPoint[];
@@ -25,6 +26,8 @@ interface FrequencyGraphProps {
   pinnedCurves?: Set<string>;
   onPinCurve?: (id: string) => void;
   canShowDelta?: boolean;
+  validationWarnings?: string[];
+  onZoomChange?: (zoom: { min: number; max: number }) => void;
 }
 
 // Extended logarithmic x-axis ticks for pro audio
@@ -150,7 +153,7 @@ function CustomLegend({
   );
 }
 
-export function FrequencyGraph({
+function FrequencyGraphInner({
   data,
   curveConfigs,
   yDomain,
@@ -158,7 +161,10 @@ export function FrequencyGraph({
   pinnedCurves = new Set(),
   onPinCurve,
   canShowDelta = false,
+  validationWarnings = [],
+  onZoomChange,
 }: FrequencyGraphProps) {
+  const [dismissedWarning, setDismissedWarning] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const [chartDimensions, setChartDimensions] = useState<{
     left: number;
@@ -283,7 +289,15 @@ export function FrequencyGraph({
   }
 
   return (
-    <div className="h-full flex flex-col" ref={containerRef}>
+    <div className="h-full flex flex-col relative" ref={containerRef}>
+      {/* Validation warnings */}
+      {validationWarnings.length > 0 && !dismissedWarning && (
+        <CurveDataWarning
+          message={validationWarnings[0]}
+          onDismiss={() => setDismissedWarning(true)}
+        />
+      )}
+      
       {/* Controls */}
       <div className="flex items-center justify-between mb-2 px-1">
         <div className="text-xs text-muted-foreground">
@@ -496,5 +510,14 @@ export function FrequencyGraph({
         Frequency (Hz)
       </div>
     </div>
+  );
+}
+
+// Exported component with error boundary wrapper
+export function FrequencyGraph(props: FrequencyGraphProps) {
+  return (
+    <GraphErrorBoundary>
+      <FrequencyGraphInner {...props} />
+    </GraphErrorBoundary>
   );
 }

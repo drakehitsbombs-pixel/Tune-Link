@@ -1,4 +1,4 @@
-import { ChevronDown, Headphones, X, Plus, Ear, Eye, EyeOff, HelpCircle, GitCompare } from "lucide-react";
+import { ChevronDown, Headphones, X, Plus, Ear, Eye, EyeOff, HelpCircle, GitCompare, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -44,6 +44,10 @@ import targetsData from "@/data/targets.json";
 
 const allModels = modelsData as HeadphoneModel[];
 const targets = targetsData as TargetsData;
+
+// Overlay limits
+export const SIMPLE_MODE_MAX_OVERLAYS = 3;
+export const PRO_MODE_MAX_OVERLAYS = 6;
 
 interface LeftSidebarProps {
   isProMode: boolean;
@@ -190,7 +194,18 @@ export function LeftSidebar({
             </div>
           )}
 
-          {/* Add Comparison Button - use maxComparisons from props */}
+          {/* Overlay limit warning */}
+          {comparisonModels.length >= maxComparisons && (
+            <div className="flex items-center gap-1.5 p-2 rounded-lg bg-warning/10 border border-warning/20 text-xs text-warning-foreground">
+              <AlertTriangle className="w-3 h-3 text-warning shrink-0" />
+              <span>
+                Maximum {maxComparisons} comparisons in {isProMode ? "Pro" : "Simple"} mode
+                {!isProMode && " (switch to Pro for 6)"}
+              </span>
+            </div>
+          )}
+
+          {/* Add Comparison Button */}
           {comparisonModels.length < maxComparisons && (
             <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
               <DialogTrigger asChild>

@@ -1,4 +1,4 @@
-import { useState, useCallback, MouseEvent } from "react";
+import { useState, useCallback, MouseEvent, useRef, useEffect } from "react";
 import { ZoomRange, ZOOM_PRESETS } from "./GraphControls";
 import { PinnedMarker } from "./InspectMarkers";
 import { GraphDataPoint } from "@/hooks/useFrequencyGraph";
@@ -16,18 +16,33 @@ interface DragState {
   currentFreq: number;
 }
 
+interface HoverData {
+  freq: number;
+  values: Record<string, number>;
+  x: number;
+  y: number;
+}
+
 export function useGraphInteraction({ data, chartDimensions }: UseGraphInteractionOptions) {
   const [inspectMode, setInspectMode] = useState(false);
   const [showRegionLabels, setShowRegionLabels] = useState(false);
   const [currentZoom, setCurrentZoom] = useState<ZoomRange>(ZOOM_PRESETS.full);
   const [pinnedMarkers, setPinnedMarkers] = useState<PinnedMarker[]>([]);
   const [dragState, setDragState] = useState<DragState | null>(null);
-  const [hoverData, setHoverData] = useState<{
-    freq: number;
-    values: Record<string, number>;
-    x: number;
-    y: number;
-  } | null>(null);
+  const [hoverData, setHoverData] = useState<HoverData | null>(null);
+  
+  // RAF refs for smooth hover updates
+  const rafRef = useRef<number>();
+  const pendingHoverRef = useRef<HoverData | null>(null);
+
+  // Cleanup RAF on unmount
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
 
   const hasCustomZoom = currentZoom.label !== ZOOM_PRESETS.full.label;
 
@@ -119,7 +134,7 @@ export function useGraphInteraction({ data, chartDimensions }: UseGraphInteracti
     [inspectMode, chartDimensions, pixelToFreq, findClosestDataPoint, freqToPixel]
   );
 
-  // Handle mouse move for hover data
+  // Handle mouse move for hover data with RAF for smooth updates
   const handleMouseMove = useCallback(
     (e: MouseEvent) => {
       if (!chartDimensions) return;
@@ -131,6 +146,10 @@ export function useGraphInteraction({ data, chartDimensions }: UseGraphInteracti
       // Check if within chart area
       const { left, width, top, height } = chartDimensions;
       if (x < left || x > left + width || y < top || y > top + height) {
+        pendingHoverRef.current = null;
+        if (rafRef.current) {
+          cancelAnimationFrame(rafRef.current);
+        }
         setHoverData(null);
         return;
       }
@@ -146,12 +165,23 @@ export function useGraphInteraction({ data, chartDimensions }: UseGraphInteracti
           }
         });
         
-        setHoverData({
+        // Store pending hover data
+        pendingHoverRef.current = {
           freq: dataPoint.freq,
           values,
           x,
           y,
-        });
+        };
+        
+        // Use RAF to batch hover updates and prevent flicker
+        if (!rafRef.current) {
+          rafRef.current = requestAnimationFrame(() => {
+            rafRef.current = undefined;
+            if (pendingHoverRef.current) {
+              setHoverData(pendingHoverRef.current);
+            }
+          });
+        }
       }
     },
     [chartDimensions, pixelToFreq, findClosestDataPoint]
