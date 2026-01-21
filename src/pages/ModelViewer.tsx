@@ -158,7 +158,7 @@ export default function ModelViewer() {
             </Button>
           </DrawerTrigger>
           <DrawerContent className="max-h-[85vh]">
-            <EQAssistantPanel isProMode={isProMode} />
+            <EQAssistantPanel isProMode={isProMode} currentModel={currentModel} target={targetCurve} />
           </DrawerContent>
         </Drawer>
       </div>
@@ -277,7 +277,7 @@ export default function ModelViewer() {
               <PanelRightClose className="w-4 h-4" />
             </Button>
           </div>
-          <EQAssistantPanel isProMode={isProMode} />
+          <EQAssistantPanel isProMode={isProMode} currentModel={currentModel} target={targetCurve} />
         </div>
       )}
     </div>
