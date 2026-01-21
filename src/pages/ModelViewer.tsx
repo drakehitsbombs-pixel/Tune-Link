@@ -1,6 +1,6 @@
-import { useState, useCallback, useEffect } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
-import { Menu, PanelLeftClose, PanelRightClose, Sparkles, Zap, Headphones, Ear, Share2, Check, AlertCircle } from "lucide-react";
+import { useState, useCallback, useEffect, useMemo } from "react";
+import { useParams, useSearchParams, useNavigate } from "react-router-dom";
+import { Menu, PanelLeftClose, PanelRightClose, Sparkles, Zap, Headphones, Ear, Share2, Check, Upload, MessageSquarePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -17,6 +17,10 @@ import { LeftSidebar } from "@/components/model-viewer/LeftSidebar";
 import { GraphArea } from "@/components/model-viewer/GraphArea";
 import { EQAssistantPanel } from "@/components/model-viewer/EQAssistantPanel";
 import { FirstTimePrompt } from "@/components/model-viewer/FirstTimePrompt";
+import { ModelNotFound } from "@/components/model-viewer/ModelNotFound";
+import { UploadMeasurementModal } from "@/components/model-viewer/UploadMeasurementModal";
+import { BasicEQMode } from "@/components/model-viewer/BasicEQMode";
+import { RequestModelButton } from "@/components/model-viewer/RequestModelButton";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ChannelMode, SmoothingPreset } from "@/hooks/useFrequencyGraph";
 import { EQGoal, EQResult, EQConstraints } from "@/hooks/useEQGenerator";
@@ -32,6 +36,7 @@ const targets = targetsData as TargetsData;
 export default function ModelViewer() {
   const { id } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const isMobile = useIsMobile();
   const { parseUrlState, getComparisonModelsFromState, generateShareUrl, updateModeInUrl } = useShareableState();
   
@@ -47,6 +52,8 @@ export default function ModelViewer() {
   const [smoothingPreset, setSmoothingPreset] = useState<SmoothingPreset>("medium");
   const [shareLoading, setShareLoading] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [basicEQMode, setBasicEQMode] = useState(false);
   
   // EQ state for sharing
   const [currentGoal, setCurrentGoal] = useState<EQGoal | undefined>(undefined);
@@ -59,8 +66,38 @@ export default function ModelViewer() {
   });
   const [urlStateRestored, setUrlStateRestored] = useState(false);
 
-  // Find current model
-  const currentModel = models.find(m => m.id === id) || null;
+  // Check for uploaded measurements in localStorage and URL data param
+  const [uploadedModels, setUploadedModels] = useState<HeadphoneModel[]>([]);
+  
+  useEffect(() => {
+    const stored = localStorage.getItem("uploadedMeasurements");
+    if (stored) {
+      try {
+        setUploadedModels(JSON.parse(stored));
+      } catch (e) {
+        console.error("Failed to parse uploaded measurements");
+      }
+    }
+  }, []);
+
+  // Combine database models with uploaded models
+  const allModels = useMemo(() => [...models, ...uploadedModels], [uploadedModels]);
+
+  // Find current model (from database or uploads)
+  const currentModel = useMemo(() => {
+    // Check URL for embedded data first (shared uploads)
+    const dataParam = searchParams.get("data");
+    if (dataParam) {
+      try {
+        const decoded = JSON.parse(atob(decodeURIComponent(dataParam)));
+        return decoded as HeadphoneModel;
+      } catch (e) {
+        console.error("Failed to parse shared data");
+      }
+    }
+    
+    return allModels.find(m => m.id === id) || null;
+  }, [id, allModels, searchParams]);
   
   // Get the selected target curve
   const targetCurve = selectedTarget !== "off" ? targets[selectedTarget] : null;
@@ -242,23 +279,44 @@ export default function ModelViewer() {
     </TooltipProvider>
   );
 
-  // Empty state for model not found
+  // Handle upload completion
+  const handleUploadComplete = useCallback((model: HeadphoneModel, shareId: string) => {
+    setUploadedModels(prev => [...prev, model]);
+    setUploadModalOpen(false);
+    navigate(`/model/${model.id}`);
+  }, [navigate]);
+
+  // Basic EQ mode (no curve)
+  if (basicEQMode) {
+    return <BasicEQMode onBack={() => setBasicEQMode(false)} />;
+  }
+
+  // Model not found - show options
+  if (!currentModel && id) {
+    return (
+      <>
+        <ModelNotFound 
+          searchedId={id}
+          onUploadClick={() => setUploadModalOpen(true)}
+          onContinueWithoutCurve={() => setBasicEQMode(true)}
+        />
+        <UploadMeasurementModal 
+          open={uploadModalOpen}
+          onOpenChange={setUploadModalOpen}
+          onUploadComplete={handleUploadComplete}
+        />
+      </>
+    );
+  }
+
+  // No model selected at all
   if (!currentModel) {
     return (
-      <div className="flex items-center justify-center h-[calc(100vh-60px)]">
-        <div className="text-center p-8 max-w-md">
-          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-4">
-            <AlertCircle className="w-8 h-8 text-destructive" />
-          </div>
-          <h2 className="text-xl font-display font-semibold mb-2">Model Not Found</h2>
-          <p className="text-muted-foreground mb-4">
-            The headphone model "{id}" could not be found in our database.
-          </p>
-          <Button onClick={() => window.location.href = "/"}>
-            Browse All Models
-          </Button>
-        </div>
-      </div>
+      <ModelNotFound 
+        searchedId="unknown"
+        onUploadClick={() => setUploadModalOpen(true)}
+        onContinueWithoutCurve={() => setBasicEQMode(true)}
+      />
     );
   }
 
@@ -388,7 +446,22 @@ export default function ModelViewer() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            {/* Upload & Request Buttons */}
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="outline" size="icon" onClick={() => setUploadModalOpen(true)}>
+                    <Upload className="w-4 h-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="text-xs">Upload a measurement</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            <RequestModelButton variant="icon" />
+            
             {/* Share Button */}
             <ShareButton />
 
@@ -450,6 +523,11 @@ export default function ModelViewer() {
         </div>
       )}
     </div>
+    <UploadMeasurementModal 
+      open={uploadModalOpen}
+      onOpenChange={setUploadModalOpen}
+      onUploadComplete={handleUploadComplete}
+    />
     </>
   );
 }
