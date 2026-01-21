@@ -119,6 +119,19 @@
     @apply bg-success/20 text-success-foreground;
     color: hsl(var(--success));
   }
+
+  /* Button hover animations */
+  .btn-hover {
+    @apply transition-all duration-200;
+  }
+  
+  .btn-hover:hover {
+    @apply scale-[1.02];
+  }
+  
+  .btn-hover:active {
+    @apply scale-[0.98];
+  }
 }
 
 /* Audio waveform animation for hero */
@@ -136,3 +149,44 @@
 .wave-bar:nth-child(3) { animation-delay: 0.2s; }
 .wave-bar:nth-child(4) { animation-delay: 0.3s; }
 .wave-bar:nth-child(5) { animation-delay: 0.4s; }
+
+/* Smooth panel transitions */
+@keyframes slideInFromTop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-slide-in-top {
+  animation: slideInFromTop 0.2s ease-out;
+}
+
+.animate-fade-scale {
+  animation: fadeInScale 0.2s ease-out;
+}
+
+/* Card hover effects */
+.card-interactive {
+  @apply transition-all duration-200;
+}
+
+.card-interactive:hover {
+  @apply border-primary/50 shadow-lg shadow-primary/5;
+  transform: translateY(-2px);
+}

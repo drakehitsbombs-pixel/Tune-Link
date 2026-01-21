@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Zap, Copy, RotateCcw, Check, Info, Download, FileText } from "lucide-react";
+import { Zap, Copy, RotateCcw, Check, Info, Download, FileText, Lightbulb, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,7 +38,6 @@ import {
   EQGoal, 
   EQResult, 
   EQConstraints, 
-  EQFilter,
   formatFilterType,
   formatFrequency 
 } from "@/hooks/useEQGenerator";
@@ -61,12 +60,13 @@ interface EQAssistantPanelProps {
   onReset?: () => void;
 }
 
-const goalChips: { id: EQGoal; label: string; description: string }[] = [
-  { id: "bass", label: "More bass", description: "Add warmth and low-end impact" },
-  { id: "harsh", label: "Less harsh", description: "Reduce fatiguing upper mids" },
-  { id: "vocal", label: "More vocal clarity", description: "Bring vocals forward" },
-  { id: "sibilance", label: "Less sibilance", description: "Tame harsh S and T sounds" },
-  { id: "target", label: "Match target", description: "Adjust to match selected target curve" },
+// Friendly goal labels with technical descriptions
+const goalChips: { id: EQGoal; label: string; technicalLabel: string; description: string }[] = [
+  { id: "bass", label: "Add warmth", technicalLabel: "Low shelf boost", description: "Boost low frequencies for richer bass" },
+  { id: "harsh", label: "Reduce harshness", technicalLabel: "2-5kHz cut", description: "Cut fatiguing frequencies for smoother sound" },
+  { id: "vocal", label: "Clearer vocals", technicalLabel: "1-3kHz boost", description: "Enhance vocal presence and clarity" },
+  { id: "sibilance", label: "Soften treble", technicalLabel: "6-9kHz cut", description: "Reduce sharp S and T sounds" },
+  { id: "target", label: "Match reference", technicalLabel: "Target match", description: "Adjust to match your selected reference curve" },
 ];
 
 const exportFormats: { id: ExportFormat; label: string }[] = [
@@ -74,6 +74,22 @@ const exportFormats: { id: ExportFormat; label: string }[] = [
   { id: "wavelet", label: "Wavelet" },
   { id: "graphic", label: "10-Band Graphic EQ" },
 ];
+
+// Tooltip helper
+function HelpTooltip({ content }: { content: string }) {
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <HelpCircle className="w-3 h-3 text-muted-foreground/60 hover:text-muted-foreground cursor-help transition-colors" />
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-[200px] text-xs">
+          <p>{content}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 
 export function EQAssistantPanel({ 
   isProMode, 
@@ -91,7 +107,6 @@ export function EQAssistantPanel({
   const [copied, setCopied] = useState(false);
   const [selectedFormat, setSelectedFormat] = useState<ExportFormat>("eqapo");
   
-  // Constraints state
   const [constraints, setConstraints] = useState<EQConstraints>(
     initialConstraints || {
       bandCount: 8,
@@ -101,7 +116,6 @@ export function EQAssistantPanel({
     }
   );
 
-  // Sync with initial values when they change (e.g., from URL restore)
   useEffect(() => {
     if (initialGoal) setSelectedGoal(initialGoal);
     if (initialResult) setResult(initialResult);
@@ -129,7 +143,7 @@ export function EQAssistantPanel({
       setIsGenerating(false);
       
       if (eqResult && eqResult.filters.length > 0) {
-        toast.success(`Generated ${eqResult.filters.length} EQ filters`);
+        toast.success(`Generated ${eqResult.filters.length} EQ adjustments`);
         onGenerated?.(selectedGoal, eqResult, constraints);
       }
     }, 300);
@@ -173,32 +187,31 @@ export function EQAssistantPanel({
 
   const canGenerate = selectedGoal && currentModel && (selectedGoal !== "target" || target);
 
-  // Get export preview
   const exportPreview = result && result.filters.length > 0 
     ? exportFilters(result.filters, selectedFormat).formatted 
     : "";
 
   return (
-    <div className="h-full overflow-y-auto p-4 space-y-6">
+    <div className="h-full overflow-y-auto p-4 space-y-5">
       <div>
         <h3 className="font-display font-semibold text-lg flex items-center gap-2">
           <Zap className="w-5 h-5 text-primary" />
           EQ Assistant
         </h3>
         <p className="text-xs text-muted-foreground mt-1">
-          Select a goal to generate an optimized EQ preset
+          Choose what you want to improve
         </p>
       </div>
 
       {/* Empty state when no model */}
       {!currentModel && (
-        <div className="rounded-lg border border-dashed border-border p-6 text-center">
+        <div className="rounded-lg border border-dashed border-border p-6 text-center animate-in fade-in duration-300">
           <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-3">
             <FileText className="w-6 h-6 text-muted-foreground" />
           </div>
-          <p className="text-sm text-muted-foreground">No model selected</p>
+          <p className="text-sm text-muted-foreground">No headphone selected</p>
           <p className="text-xs text-muted-foreground mt-1">
-            Search and select a headphone to get started
+            Search and select a model to get started
           </p>
         </div>
       )}
@@ -207,26 +220,29 @@ export function EQAssistantPanel({
         <>
           {/* Goal Chips */}
           <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground">Goal</Label>
+            <div className="flex items-center gap-1.5">
+              <Label className="text-xs text-muted-foreground">What do you want?</Label>
+            </div>
             <div className="flex flex-wrap gap-2">
-              <TooltipProvider>
+              <TooltipProvider delayDuration={400}>
                 {goalChips.map((chip) => (
                   <Tooltip key={chip.id}>
                     <TooltipTrigger asChild>
                       <Badge
                         variant={selectedGoal === chip.id ? "default" : "outline"}
-                        className={`cursor-pointer transition-colors ${
+                        className={`cursor-pointer transition-all duration-200 ${
                           selectedGoal === chip.id 
-                            ? "bg-primary text-primary-foreground" 
-                            : "hover:bg-primary/10 hover:border-primary/50"
+                            ? "bg-primary text-primary-foreground scale-105" 
+                            : "hover:bg-primary/10 hover:border-primary/50 hover:scale-102"
                         }`}
                         onClick={() => handleGoalSelect(chip.id)}
                       >
                         {chip.label}
                       </Badge>
                     </TooltipTrigger>
-                    <TooltipContent>
-                      <p className="text-xs">{chip.description}</p>
+                    <TooltipContent side="bottom" className="text-xs">
+                      <p className="font-medium">{chip.technicalLabel}</p>
+                      <p className="text-muted-foreground">{chip.description}</p>
                     </TooltipContent>
                   </Tooltip>
                 ))}
@@ -234,33 +250,39 @@ export function EQAssistantPanel({
             </div>
             
             {selectedGoal === "target" && !target && (
-              <p className="text-xs text-amber-500 flex items-center gap-1 mt-2">
+              <p className="text-xs text-amber-500 flex items-center gap-1 mt-2 animate-in fade-in duration-200">
                 <Info className="w-3 h-3" />
-                Select a target curve from the sidebar first
+                Select a reference curve from Graph Options first
               </p>
             )}
           </div>
 
           {/* Constraints - Pro only */}
           {isProMode && (
-            <div className="space-y-4 pt-2 border-t border-border">
-              <Label className="text-xs text-muted-foreground">Constraints</Label>
+            <div className="space-y-3 pt-3 border-t border-border animate-in fade-in duration-200">
+              <Label className="text-xs text-muted-foreground">Advanced Settings</Label>
               
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Band count (max)</Label>
+                  <div className="flex items-center gap-1.5">
+                    <Label className="text-xs">Max bands</Label>
+                    <HelpTooltip content="Maximum number of EQ filters to generate. More bands = more precise, but harder to apply manually." />
+                  </div>
                   <Input 
                     type="number" 
                     value={constraints.bandCount}
                     onChange={(e) => updateConstraint("bandCount", e.target.value)}
                     min={1}
                     max={20}
-                    className="h-9" 
+                    className="h-9 transition-colors" 
                   />
                 </div>
                 
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Max gain (±dB)</Label>
+                  <div className="flex items-center gap-1.5">
+                    <Label className="text-xs">Max boost/cut</Label>
+                    <HelpTooltip content="Gain limit in dB. Higher values allow more correction but may cause distortion." />
+                  </div>
                   <Input 
                     type="number" 
                     value={constraints.maxGain}
@@ -268,12 +290,15 @@ export function EQAssistantPanel({
                     min={1}
                     max={15}
                     step={0.5}
-                    className="h-9" 
+                    className="h-9 transition-colors" 
                   />
                 </div>
                 
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Q range</Label>
+                  <div className="flex items-center gap-1.5">
+                    <Label className="text-xs">Q range</Label>
+                    <HelpTooltip content="Q controls filter width. Low Q = wide/gentle, High Q = narrow/surgical." />
+                  </div>
                   <div className="flex gap-2">
                     <Input 
                       type="number" 
@@ -282,7 +307,7 @@ export function EQAssistantPanel({
                       min={0.1}
                       max={constraints.qMax}
                       step={0.1}
-                      className="h-9" 
+                      className="h-9 transition-colors" 
                       placeholder="Min"
                     />
                     <Input 
@@ -292,7 +317,7 @@ export function EQAssistantPanel({
                       min={constraints.qMin}
                       max={20}
                       step={0.1}
-                      className="h-9" 
+                      className="h-9 transition-colors" 
                       placeholder="Max"
                     />
                   </div>
@@ -303,7 +328,7 @@ export function EQAssistantPanel({
 
           {/* Generate Button */}
           <Button 
-            className="w-full" 
+            className="w-full transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]" 
             size="lg" 
             disabled={!canGenerate || isGenerating}
             onClick={handleGenerate}
@@ -314,7 +339,7 @@ export function EQAssistantPanel({
 
           {/* Results */}
           {result ? (
-            <div className="space-y-4">
+            <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
               {/* Filters Table */}
               {result.filters.length > 0 ? (
                 <div className="rounded-lg border border-border overflow-hidden">
@@ -324,13 +349,23 @@ export function EQAssistantPanel({
                         <TableHead className="w-12 text-xs">#</TableHead>
                         <TableHead className="text-xs">Type</TableHead>
                         <TableHead className="text-xs">Freq</TableHead>
-                        <TableHead className="text-xs">Gain</TableHead>
-                        <TableHead className="text-xs">Q</TableHead>
+                        <TableHead className="text-xs">
+                          <span className="flex items-center gap-1">
+                            Gain
+                            {isProMode && <HelpTooltip content="Amount of boost (+) or cut (-) in decibels" />}
+                          </span>
+                        </TableHead>
+                        <TableHead className="text-xs">
+                          <span className="flex items-center gap-1">
+                            Q
+                            {isProMode && <HelpTooltip content="Filter width. Higher Q = narrower, more precise adjustment" />}
+                          </span>
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {result.filters.map((filter) => (
-                        <TableRow key={filter.id}>
+                        <TableRow key={filter.id} className="transition-colors">
                           <TableCell className="font-mono text-xs text-muted-foreground">
                             {filter.id}
                           </TableCell>
@@ -355,9 +390,10 @@ export function EQAssistantPanel({
                 </div>
               ) : (
                 <div className="rounded-lg border border-dashed border-border p-4 text-center">
-                  <p className="text-sm text-muted-foreground">No filters needed</p>
+                  <Check className="w-8 h-8 text-green-500 mx-auto mb-2" />
+                  <p className="text-sm font-medium">No adjustments needed!</p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    The current curve already matches your goal
+                    Your headphones already match this goal
                   </p>
                 </div>
               )}
@@ -379,26 +415,25 @@ export function EQAssistantPanel({
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="w-full"
+                className="w-full transition-all hover:bg-destructive/10 hover:border-destructive/50"
                 onClick={handleReset}
               >
                 <RotateCcw className="w-3 h-3 mr-2" />
-                Reset EQ
+                Start Over
               </Button>
 
               {/* Export Section */}
               {result.filters.length > 0 && (
                 <div className="space-y-3 pt-3 border-t border-border">
-                  <Label className="text-xs text-muted-foreground">Export Preset</Label>
+                  <Label className="text-xs text-muted-foreground">Export to your EQ app</Label>
                   
-                  {/* Format Tabs */}
                   <Tabs value={selectedFormat} onValueChange={(v) => setSelectedFormat(v as ExportFormat)}>
                     <TabsList className="w-full grid grid-cols-3 h-auto">
                       {exportFormats.map((format) => (
                         <TabsTrigger 
                           key={format.id} 
                           value={format.id}
-                          className="text-xs py-1.5 px-2"
+                          className="text-xs py-1.5 px-2 transition-all"
                         >
                           {format.id === "eqapo" ? "APO" : 
                            format.id === "wavelet" ? "Wavelet" : "Graphic"}
@@ -407,7 +442,7 @@ export function EQAssistantPanel({
                     </TabsList>
                     
                     {exportFormats.map((format) => (
-                      <TabsContent key={format.id} value={format.id} className="mt-3">
+                      <TabsContent key={format.id} value={format.id} className="mt-3 animate-in fade-in duration-200">
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
                             <span className="text-xs text-muted-foreground">
@@ -423,7 +458,7 @@ export function EQAssistantPanel({
                             <Button
                               variant="outline"
                               size="sm"
-                              className="flex-1"
+                              className="flex-1 transition-all hover:bg-primary/10"
                               onClick={handleCopyExport}
                             >
                               {copied ? (
@@ -436,7 +471,7 @@ export function EQAssistantPanel({
                             <Button
                               variant="outline"
                               size="sm"
-                              className="flex-1"
+                              className="flex-1 transition-all hover:bg-primary/10"
                               onClick={handleDownload}
                             >
                               <Download className="w-3 h-3 mr-2" />
@@ -451,15 +486,15 @@ export function EQAssistantPanel({
               )}
             </div>
           ) : (
-            <div className="rounded-lg border border-dashed border-border p-6 text-center">
+            <div className="rounded-lg border border-dashed border-border p-6 text-center animate-in fade-in duration-300">
               <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3">
-                <Zap className="w-6 h-6 text-primary" />
+                <Lightbulb className="w-6 h-6 text-primary" />
               </div>
               <p className="text-sm text-muted-foreground">
-                Generated EQ will appear here
+                Pick a goal, then generate EQ
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                Select a goal and click Generate
+                We'll create adjustments tailored to your headphones
               </p>
             </div>
           )}

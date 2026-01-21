@@ -16,6 +16,7 @@ import {
 import { LeftSidebar } from "@/components/model-viewer/LeftSidebar";
 import { GraphArea } from "@/components/model-viewer/GraphArea";
 import { EQAssistantPanel } from "@/components/model-viewer/EQAssistantPanel";
+import { FirstTimePrompt } from "@/components/model-viewer/FirstTimePrompt";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ChannelMode, SmoothingPreset } from "@/hooks/useFrequencyGraph";
 import { EQGoal, EQResult, EQConstraints } from "@/hooks/useEQGenerator";
@@ -264,7 +265,9 @@ export default function ModelViewer() {
   // Mobile layout
   if (isMobile) {
     return (
-      <div className="flex flex-col min-h-[calc(100vh-60px)]">
+      <>
+        <FirstTimePrompt isProMode={isProMode} />
+        <div className="flex flex-col min-h-[calc(100vh-60px)]">
         {/* Mobile Top Bar */}
         <div className="flex items-center justify-between p-3 border-b border-border bg-card/50">
           <Sheet open={mobileLeftOpen} onOpenChange={setMobileLeftOpen}>
@@ -326,12 +329,15 @@ export default function ModelViewer() {
           </DrawerContent>
         </Drawer>
       </div>
+      </>
     );
   }
 
   // Desktop layout
   return (
-    <div className="flex h-[calc(100vh-60px)]">
+    <>
+      <FirstTimePrompt isProMode={isProMode} />
+      <div className="flex h-[calc(100vh-60px)]">
       {/* Left Sidebar */}
       {leftSidebarOpen && (
         <div className="w-64 border-r border-border bg-card/30 shrink-0">
@@ -444,5 +450,6 @@ export default function ModelViewer() {
         </div>
       )}
     </div>
+    </>
   );
 }

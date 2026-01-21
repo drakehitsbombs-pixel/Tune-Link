@@ -1,8 +1,7 @@
-import { ChevronDown, Headphones, X, Plus, Ear, Eye, EyeOff } from "lucide-react";
+import { ChevronDown, Headphones, X, Plus, Ear, Eye, EyeOff, HelpCircle, GitCompare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -30,6 +29,12 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useState, useMemo } from "react";
 import { HeadphoneModel, TargetsData } from "@/types/audio";
@@ -56,6 +61,22 @@ interface LeftSidebarProps {
   onSmoothingChange: (value: number) => void;
   smoothingPreset: SmoothingPreset;
   onSmoothingPresetChange: (preset: SmoothingPreset) => void;
+}
+
+// Tooltip helper component
+function HelpTooltip({ content }: { content: string }) {
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <HelpCircle className="w-3 h-3 text-muted-foreground/60 hover:text-muted-foreground cursor-help transition-colors" />
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-[200px] text-xs">
+          <p>{content}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
 }
 
 export function LeftSidebar({ 
@@ -103,11 +124,11 @@ export function LeftSidebar({
     setSearchQuery("");
   };
 
-  // Simple mode target options
+  // Friendly target options with descriptions
   const simpleTargetOptions = [
-    { id: "harman", name: "Harman-ish" },
-    { id: "neutral", name: "Neutral" },
-    { id: "off", name: "Off" }
+    { id: "harman", name: "Balanced", description: "Harman target - Popular, natural sound" },
+    { id: "neutral", name: "Flat", description: "Neutral target - True reference" },
+    { id: "off", name: "Off", description: "No target overlay" }
   ];
 
   return (
@@ -115,15 +136,15 @@ export function LeftSidebar({
       {/* Selected Models */}
       <Collapsible open={modelsOpen} onOpenChange={setModelsOpen}>
         <CollapsibleTrigger asChild>
-          <Button variant="ghost" className="w-full justify-between px-2 h-9">
-            <span className="font-medium text-sm">Selected Models</span>
-            <ChevronDown className={`w-4 h-4 transition-transform ${modelsOpen ? "rotate-180" : ""}`} />
+          <Button variant="ghost" className="w-full justify-between px-2 h-9 hover:bg-secondary/50 transition-colors">
+            <span className="font-medium text-sm">Your Headphones</span>
+            <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${modelsOpen ? "rotate-180" : ""}`} />
           </Button>
         </CollapsibleTrigger>
-        <CollapsibleContent className="mt-2 space-y-2">
+        <CollapsibleContent className="mt-2 space-y-2 animate-in slide-in-from-top-2 duration-200">
           {/* Current Model */}
           {currentModel && (
-            <div className="flex items-center gap-2 p-2 rounded-lg bg-primary/10 border border-primary/20">
+            <div className="flex items-center gap-2 p-2 rounded-lg bg-primary/10 border border-primary/20 transition-all hover:bg-primary/15">
               {currentModel.type === "IEM" ? (
                 <Ear className="w-4 h-4 text-primary shrink-0" />
               ) : (
@@ -131,7 +152,7 @@ export function LeftSidebar({
               )}
               <div className="flex-1 min-w-0">
                 <span className="text-sm font-medium truncate block">{currentModel.brand} {currentModel.name}</span>
-                <span className="text-xs text-muted-foreground">Primary</span>
+                <span className="text-xs text-muted-foreground">Main model</span>
               </div>
             </div>
           )}
@@ -140,7 +161,7 @@ export function LeftSidebar({
           {comparisonModels.map((model) => (
             <div
               key={model.id}
-              className="flex items-center gap-2 p-2 rounded-lg bg-secondary/50 group"
+              className="flex items-center gap-2 p-2 rounded-lg bg-secondary/50 group transition-all hover:bg-secondary/70"
             >
               {model.type === "IEM" ? (
                 <Ear className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -159,22 +180,30 @@ export function LeftSidebar({
             </div>
           ))}
 
+          {/* Empty state for comparisons */}
+          {comparisonModels.length === 0 && currentModel && (
+            <div className="rounded-lg border border-dashed border-border p-3 text-center">
+              <GitCompare className="w-5 h-5 text-muted-foreground/50 mx-auto mb-1.5" />
+              <p className="text-xs text-muted-foreground">Compare with another model</p>
+            </div>
+          )}
+
           {/* Add Comparison Button */}
           {comparisonModels.length < 3 && (
             <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
               <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="w-full mt-2">
+                <Button variant="outline" size="sm" className="w-full mt-2 transition-all hover:border-primary/50 hover:bg-primary/5">
                   <Plus className="w-4 h-4 mr-2" />
                   Add Comparison
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-md">
+              <DialogContent className="sm:max-w-md animate-in zoom-in-95 duration-200">
                 <DialogHeader>
-                  <DialogTitle>Add Model for Comparison</DialogTitle>
+                  <DialogTitle>Compare with another model</DialogTitle>
                 </DialogHeader>
                 <Command className="rounded-lg border border-border">
                   <CommandInput 
-                    placeholder="Search models..." 
+                    placeholder="Search headphones..." 
                     value={searchQuery}
                     onValueChange={setSearchQuery}
                   />
@@ -186,7 +215,7 @@ export function LeftSidebar({
                           key={model.id}
                           value={`${model.brand} ${model.name}`}
                           onSelect={() => handleAddModel(model)}
-                          className="cursor-pointer"
+                          className="cursor-pointer transition-colors"
                         >
                           <div className="flex items-center gap-3 w-full">
                             {model.type === "IEM" ? (
@@ -217,21 +246,24 @@ export function LeftSidebar({
       {/* Settings */}
       <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
         <CollapsibleTrigger asChild>
-          <Button variant="ghost" className="w-full justify-between px-2 h-9">
-            <span className="font-medium text-sm">Settings</span>
-            <ChevronDown className={`w-4 h-4 transition-transform ${settingsOpen ? "rotate-180" : ""}`} />
+          <Button variant="ghost" className="w-full justify-between px-2 h-9 hover:bg-secondary/50 transition-colors">
+            <span className="font-medium text-sm">Graph Options</span>
+            <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${settingsOpen ? "rotate-180" : ""}`} />
           </Button>
         </CollapsibleTrigger>
-        <CollapsibleContent className="mt-2 space-y-4">
+        <CollapsibleContent className="mt-2 space-y-4 animate-in slide-in-from-top-2 duration-200">
           {/* Target */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-xs text-muted-foreground">Target Curve</Label>
+              <div className="flex items-center gap-1.5">
+                <Label className="text-xs text-muted-foreground">Reference Curve</Label>
+                <HelpTooltip content="A target curve is an ideal frequency response. Your headphone's curve is compared against this to generate EQ corrections." />
+              </div>
               {selectedTarget !== "off" && (
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="w-6 h-6"
+                  className="w-6 h-6 transition-colors"
                   onClick={() => onShowTargetChange(!showTarget)}
                 >
                   {showTarget ? (
@@ -244,7 +276,7 @@ export function LeftSidebar({
             </div>
             {isProMode ? (
               <Select value={selectedTarget} onValueChange={onTargetChange}>
-                <SelectTrigger className="bg-card">
+                <SelectTrigger className="bg-card transition-colors">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-card border-border">
@@ -257,42 +289,53 @@ export function LeftSidebar({
                 </SelectContent>
               </Select>
             ) : (
-              <ToggleGroup 
-                type="single" 
-                value={selectedTarget}
-                onValueChange={(value) => value && onTargetChange(value)}
-                className="justify-start"
-              >
-                {simpleTargetOptions.map((option) => (
-                  <ToggleGroupItem
-                    key={option.id}
-                    value={option.id}
-                    className="text-xs px-2.5"
-                  >
-                    {option.name}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+              <TooltipProvider delayDuration={400}>
+                <ToggleGroup 
+                  type="single" 
+                  value={selectedTarget}
+                  onValueChange={(value) => value && onTargetChange(value)}
+                  className="justify-start"
+                >
+                  {simpleTargetOptions.map((option) => (
+                    <Tooltip key={option.id}>
+                      <TooltipTrigger asChild>
+                        <ToggleGroupItem
+                          value={option.id}
+                          className="text-xs px-2.5 transition-all"
+                        >
+                          {option.name}
+                        </ToggleGroupItem>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="text-xs">
+                        {option.description}
+                      </TooltipContent>
+                    </Tooltip>
+                  ))}
+                </ToggleGroup>
+              </TooltipProvider>
             )}
           </div>
 
           {/* Channel Mode */}
           <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground">Channel</Label>
+            <div className="flex items-center gap-1.5">
+              <Label className="text-xs text-muted-foreground">Channel</Label>
+              <HelpTooltip content="View left ear, right ear, or the average of both channels." />
+            </div>
             <ToggleGroup 
               type="single" 
               value={channelMode}
               onValueChange={(value) => value && onChannelModeChange(value as ChannelMode)}
               className="justify-start"
             >
-              <ToggleGroupItem value="left" className="text-xs px-3">
-                L
+              <ToggleGroupItem value="left" className="text-xs px-3 transition-all">
+                Left
               </ToggleGroupItem>
-              <ToggleGroupItem value="avg" className="text-xs px-3">
-                Avg
+              <ToggleGroupItem value="avg" className="text-xs px-3 transition-all">
+                Both
               </ToggleGroupItem>
-              <ToggleGroupItem value="right" className="text-xs px-3">
-                R
+              <ToggleGroupItem value="right" className="text-xs px-3 transition-all">
+                Right
               </ToggleGroupItem>
             </ToggleGroup>
           </div>
@@ -300,7 +343,12 @@ export function LeftSidebar({
           {/* Smoothing */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-xs text-muted-foreground">Smoothing</Label>
+              <div className="flex items-center gap-1.5">
+                <Label className="text-xs text-muted-foreground">
+                  {isProMode ? "Curve Smoothing" : "Detail Level"}
+                </Label>
+                <HelpTooltip content="Smoothing reduces noise in the curve. Higher smoothing shows the overall shape, lower shows more detail." />
+              </div>
               {isProMode && (
                 <span className="text-xs text-muted-foreground font-mono">{smoothing}</span>
               )}
@@ -311,7 +359,8 @@ export function LeftSidebar({
                 onValueChange={([value]) => onSmoothingChange(value)}
                 max={10} 
                 min={0}
-                step={1} 
+                step={1}
+                className="transition-all"
               />
             ) : (
               <ToggleGroup 
@@ -320,14 +369,14 @@ export function LeftSidebar({
                 onValueChange={(value) => value && onSmoothingPresetChange(value as SmoothingPreset)}
                 className="justify-start"
               >
-                <ToggleGroupItem value="low" className="text-xs px-2.5">
-                  Low
+                <ToggleGroupItem value="low" className="text-xs px-2.5 transition-all">
+                  Detailed
                 </ToggleGroupItem>
-                <ToggleGroupItem value="medium" className="text-xs px-2.5">
-                  Medium
+                <ToggleGroupItem value="medium" className="text-xs px-2.5 transition-all">
+                  Normal
                 </ToggleGroupItem>
-                <ToggleGroupItem value="high" className="text-xs px-2.5">
-                  High
+                <ToggleGroupItem value="high" className="text-xs px-2.5 transition-all">
+                  Smooth
                 </ToggleGroupItem>
               </ToggleGroup>
             )}
@@ -336,7 +385,10 @@ export function LeftSidebar({
           {/* Compensation - Pro only */}
           {isProMode && (
             <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">Compensation</Label>
+              <div className="flex items-center gap-1.5">
+                <Label className="text-xs text-muted-foreground">Compensation</Label>
+                <HelpTooltip content="HRTF compensation adjusts for how your ear naturally perceives sound. Coming soon." />
+              </div>
               <Select disabled>
                 <SelectTrigger className="bg-card">
                   <SelectValue placeholder="None" />
