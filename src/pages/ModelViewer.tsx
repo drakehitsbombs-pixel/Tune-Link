@@ -1,17 +1,26 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { Menu, PanelLeftClose, PanelRightClose, Sparkles, Zap, Headphones, Ear } from "lucide-react";
+import { Menu, PanelLeftClose, PanelRightClose, Sparkles, Zap, Headphones, Ear, Share2, Check, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Drawer, DrawerContent, DrawerTrigger } from "@/components/ui/drawer";
+import { 
+  Tooltip, 
+  TooltipContent, 
+  TooltipProvider, 
+  TooltipTrigger 
+} from "@/components/ui/tooltip";
 import { LeftSidebar } from "@/components/model-viewer/LeftSidebar";
 import { GraphArea } from "@/components/model-viewer/GraphArea";
 import { EQAssistantPanel } from "@/components/model-viewer/EQAssistantPanel";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ChannelMode, SmoothingPreset } from "@/hooks/useFrequencyGraph";
+import { EQGoal, EQResult, EQConstraints } from "@/hooks/useEQGenerator";
+import { useShareableState, ShareableState } from "@/hooks/useShareableState";
+import { toast } from "sonner";
 import modelsData from "@/data/models.json";
 import targetsData from "@/data/targets.json";
 import { HeadphoneModel, TargetsData } from "@/types/audio";
@@ -23,6 +32,7 @@ export default function ModelViewer() {
   const { id } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const isMobile = useIsMobile();
+  const { parseUrlState, getComparisonModelsFromState, generateShareUrl, updateModeInUrl } = useShareableState();
   
   const isProMode = searchParams.get("mode") === "pro";
   const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
@@ -34,6 +44,19 @@ export default function ModelViewer() {
   const [channelMode, setChannelMode] = useState<ChannelMode>("avg");
   const [smoothing, setSmoothing] = useState(5);
   const [smoothingPreset, setSmoothingPreset] = useState<SmoothingPreset>("medium");
+  const [shareLoading, setShareLoading] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  
+  // EQ state for sharing
+  const [currentGoal, setCurrentGoal] = useState<EQGoal | undefined>(undefined);
+  const [currentResult, setCurrentResult] = useState<EQResult | null>(null);
+  const [constraints, setConstraints] = useState<EQConstraints>({
+    bandCount: 8,
+    maxGain: 6,
+    qMin: 0.5,
+    qMax: 6,
+  });
+  const [urlStateRestored, setUrlStateRestored] = useState(false);
 
   // Find current model
   const currentModel = models.find(m => m.id === id) || null;
@@ -41,8 +64,45 @@ export default function ModelViewer() {
   // Get the selected target curve
   const targetCurve = selectedTarget !== "off" ? targets[selectedTarget] : null;
 
+  // Restore state from URL on mount
+  useEffect(() => {
+    if (urlStateRestored) return;
+    
+    const urlState = parseUrlState();
+    if (urlState) {
+      // Restore comparison models
+      const restoredComparisons = getComparisonModelsFromState(urlState);
+      if (restoredComparisons.length > 0) {
+        setComparisonModels(restoredComparisons);
+      }
+      
+      // Restore other settings
+      if (urlState.channel) setChannelMode(urlState.channel);
+      if (urlState.target) setSelectedTarget(urlState.target);
+      if (urlState.showTarget !== undefined) setShowTarget(urlState.showTarget);
+      if (urlState.smoothing !== undefined) {
+        setSmoothing(urlState.smoothing);
+        if (urlState.smoothing <= 3) setSmoothingPreset("low");
+        else if (urlState.smoothing <= 6) setSmoothingPreset("medium");
+        else setSmoothingPreset("high");
+      }
+      if (urlState.goal) setCurrentGoal(urlState.goal);
+      if (urlState.constraints) setConstraints(urlState.constraints);
+      if (urlState.filters) {
+        setCurrentResult({
+          filters: urlState.filters,
+          summary: ["Restored from shared link"]
+        });
+      }
+      
+      toast.success("Settings restored from shared link");
+    }
+    
+    setUrlStateRestored(true);
+  }, [parseUrlState, getComparisonModelsFromState, urlStateRestored]);
+
   const toggleMode = () => {
-    setSearchParams({ mode: isProMode ? "simple" : "pro" });
+    updateModeInUrl(isProMode ? "simple" : "pro");
   };
 
   const handleAddComparison = useCallback((model: HeadphoneModel) => {
@@ -55,20 +115,65 @@ export default function ModelViewer() {
     setComparisonModels(prev => prev.filter(m => m.id !== modelId));
   }, []);
 
-  // Handle smoothing preset change (simple mode)
   const handleSmoothingPresetChange = useCallback((preset: SmoothingPreset) => {
     setSmoothingPreset(preset);
     const presetValues = { low: 2, medium: 5, high: 8 };
     setSmoothing(presetValues[preset]);
   }, []);
 
-  // Handle numeric smoothing change (pro mode)
   const handleSmoothingChange = useCallback((value: number) => {
     setSmoothing(value);
-    // Update preset based on value
     if (value <= 3) setSmoothingPreset("low");
     else if (value <= 6) setSmoothingPreset("medium");
     else setSmoothingPreset("high");
+  }, []);
+
+  // Handle share button click
+  const handleShare = useCallback(async () => {
+    if (!id) return;
+    
+    setShareLoading(true);
+    
+    const state: ShareableState = {
+      comparisonIds: comparisonModels.map(m => m.id),
+      channel: channelMode,
+      target: selectedTarget,
+      showTarget,
+      smoothing,
+      mode: isProMode ? "pro" : "simple",
+      goal: currentGoal,
+      constraints,
+      filters: currentResult?.filters
+    };
+    
+    const shareUrl = generateShareUrl(id, state);
+    
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareCopied(true);
+      toast.success("Share link copied to clipboard!");
+      setTimeout(() => setShareCopied(false), 2000);
+    } catch (err) {
+      toast.error("Failed to copy link");
+    } finally {
+      setShareLoading(false);
+    }
+  }, [
+    id, comparisonModels, channelMode, selectedTarget, showTarget, 
+    smoothing, isProMode, currentGoal, constraints, currentResult, 
+    generateShareUrl
+  ]);
+
+  // Callbacks for EQ panel to update shared state
+  const handleEQGenerated = useCallback((goal: EQGoal, result: EQResult, newConstraints: EQConstraints) => {
+    setCurrentGoal(goal);
+    setCurrentResult(result);
+    setConstraints(newConstraints);
+  }, []);
+
+  const handleEQReset = useCallback(() => {
+    setCurrentGoal(undefined);
+    setCurrentResult(null);
   }, []);
 
   const graphAreaProps = {
@@ -98,6 +203,64 @@ export default function ModelViewer() {
     onSmoothingPresetChange: handleSmoothingPresetChange
   };
 
+  const eqPanelProps = {
+    isProMode,
+    currentModel,
+    target: targetCurve,
+    initialGoal: currentGoal,
+    initialResult: currentResult,
+    initialConstraints: constraints,
+    onGenerated: handleEQGenerated,
+    onReset: handleEQReset
+  };
+
+  // Share button component
+  const ShareButton = () => (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleShare}
+            disabled={shareLoading || !currentModel}
+            className="gap-2"
+          >
+            {shareCopied ? (
+              <Check className="w-4 h-4 text-green-500" />
+            ) : (
+              <Share2 className="w-4 h-4" />
+            )}
+            <span className="hidden sm:inline">Share</span>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          <p className="text-xs">Copy shareable link with current settings</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+
+  // Empty state for model not found
+  if (!currentModel) {
+    return (
+      <div className="flex items-center justify-center h-[calc(100vh-60px)]">
+        <div className="text-center p-8 max-w-md">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-4">
+            <AlertCircle className="w-8 h-8 text-destructive" />
+          </div>
+          <h2 className="text-xl font-display font-semibold mb-2">Model Not Found</h2>
+          <p className="text-muted-foreground mb-4">
+            The headphone model "{id}" could not be found in our database.
+          </p>
+          <Button onClick={() => window.location.href = "/"}>
+            Browse All Models
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   // Mobile layout
   if (isMobile) {
     return (
@@ -117,32 +280,33 @@ export default function ModelViewer() {
           </Sheet>
 
           <div className="flex items-center gap-2">
-            <Sparkles className={`w-4 h-4 ${!isProMode ? "text-primary" : "text-muted-foreground"}`} />
-            <Switch checked={isProMode} onCheckedChange={toggleMode} />
-            <Zap className={`w-4 h-4 ${isProMode ? "text-primary" : "text-muted-foreground"}`} />
+            <ShareButton />
+            <div className="flex items-center gap-1">
+              <Sparkles className={`w-4 h-4 ${!isProMode ? "text-primary" : "text-muted-foreground"}`} />
+              <Switch checked={isProMode} onCheckedChange={toggleMode} />
+              <Zap className={`w-4 h-4 ${isProMode ? "text-primary" : "text-muted-foreground"}`} />
+            </div>
           </div>
         </div>
 
         {/* Model Info */}
-        {currentModel && (
-          <div className="p-3 border-b border-border bg-card/30">
-            <div className="flex items-center gap-3">
-              {currentModel.type === "IEM" ? (
-                <Ear className="w-5 h-5 text-primary" />
-              ) : (
-                <Headphones className="w-5 h-5 text-primary" />
-              )}
-              <div>
-                <h1 className="font-display font-semibold">{currentModel.brand} {currentModel.name}</h1>
-                <div className="flex gap-1 mt-1">
-                  {currentModel.tags.slice(0, 3).map(tag => (
-                    <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
-                  ))}
-                </div>
+        <div className="p-3 border-b border-border bg-card/30">
+          <div className="flex items-center gap-3">
+            {currentModel.type === "IEM" ? (
+              <Ear className="w-5 h-5 text-primary" />
+            ) : (
+              <Headphones className="w-5 h-5 text-primary" />
+            )}
+            <div>
+              <h1 className="font-display font-semibold">{currentModel.brand} {currentModel.name}</h1>
+              <div className="flex gap-1 mt-1">
+                {currentModel.tags.slice(0, 3).map(tag => (
+                  <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
+                ))}
               </div>
             </div>
           </div>
-        )}
+        </div>
 
         {/* Graph Area */}
         <div className="flex-1 p-4">
@@ -158,7 +322,7 @@ export default function ModelViewer() {
             </Button>
           </DrawerTrigger>
           <DrawerContent className="max-h-[85vh]">
-            <EQAssistantPanel isProMode={isProMode} currentModel={currentModel} target={targetCurve} />
+            <EQAssistantPanel {...eqPanelProps} />
           </DrawerContent>
         </Drawer>
       </div>
@@ -201,60 +365,59 @@ export default function ModelViewer() {
                 <Menu className="w-4 h-4" />
               </Button>
             )}
-            {currentModel ? (
-              <div className="flex items-center gap-3">
-                {currentModel.type === "IEM" ? (
-                  <Ear className="w-5 h-5 text-primary" />
-                ) : (
-                  <Headphones className="w-5 h-5 text-primary" />
-                )}
-                <div>
-                  <h1 className="font-display font-semibold text-lg">{currentModel.brand} {currentModel.name}</h1>
-                  <div className="flex gap-1 mt-0.5">
-                    {currentModel.tags.slice(0, 3).map(tag => (
-                      <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
-                    ))}
-                  </div>
+            <div className="flex items-center gap-3">
+              {currentModel.type === "IEM" ? (
+                <Ear className="w-5 h-5 text-primary" />
+              ) : (
+                <Headphones className="w-5 h-5 text-primary" />
+              )}
+              <div>
+                <h1 className="font-display font-semibold text-lg">{currentModel.brand} {currentModel.name}</h1>
+                <div className="flex gap-1 mt-0.5">
+                  {currentModel.tags.slice(0, 3).map(tag => (
+                    <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
+                  ))}
                 </div>
               </div>
-            ) : (
-              <span className="text-sm text-muted-foreground">
-                Model not found: {id}
-              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {/* Share Button */}
+            <ShareButton />
+
+            {/* Mode Toggle */}
+            <div className="flex items-center gap-3 bg-secondary/50 rounded-full px-3 py-1.5">
+              <Label 
+                htmlFor="mode-toggle" 
+                className={`text-xs cursor-pointer ${!isProMode ? "text-primary font-medium" : "text-muted-foreground"}`}
+              >
+                Simple
+              </Label>
+              <Switch 
+                id="mode-toggle" 
+                checked={isProMode} 
+                onCheckedChange={toggleMode}
+              />
+              <Label 
+                htmlFor="mode-toggle" 
+                className={`text-xs cursor-pointer ${isProMode ? "text-primary font-medium" : "text-muted-foreground"}`}
+              >
+                Pro
+              </Label>
+            </div>
+
+            {!rightPanelOpen && (
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => setRightPanelOpen(true)}
+              >
+                <Zap className="w-4 h-4 mr-2" />
+                EQ Assistant
+              </Button>
             )}
           </div>
-
-          {/* Mode Toggle */}
-          <div className="flex items-center gap-3 bg-secondary/50 rounded-full px-3 py-1.5">
-            <Label 
-              htmlFor="mode-toggle" 
-              className={`text-xs cursor-pointer ${!isProMode ? "text-primary font-medium" : "text-muted-foreground"}`}
-            >
-              Simple
-            </Label>
-            <Switch 
-              id="mode-toggle" 
-              checked={isProMode} 
-              onCheckedChange={toggleMode}
-            />
-            <Label 
-              htmlFor="mode-toggle" 
-              className={`text-xs cursor-pointer ${isProMode ? "text-primary font-medium" : "text-muted-foreground"}`}
-            >
-              Pro
-            </Label>
-          </div>
-
-          {!rightPanelOpen && (
-            <Button 
-              variant="ghost" 
-              size="sm"
-              onClick={() => setRightPanelOpen(true)}
-            >
-              <Zap className="w-4 h-4 mr-2" />
-              EQ Assistant
-            </Button>
-          )}
         </div>
 
         {/* Graph Area */}
@@ -277,7 +440,7 @@ export default function ModelViewer() {
               <PanelRightClose className="w-4 h-4" />
             </Button>
           </div>
-          <EQAssistantPanel isProMode={isProMode} currentModel={currentModel} target={targetCurve} />
+          <EQAssistantPanel {...eqPanelProps} />
         </div>
       )}
     </div>
