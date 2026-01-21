@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Zap, Copy, RotateCcw, Check, Info, Download, FileText, Lightbulb, HelpCircle } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Zap, Copy, RotateCcw, Check, Info, Download, FileText, Lightbulb, HelpCircle, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,6 +48,8 @@ import {
   getFormatName,
   ExportFormat
 } from "@/lib/exportFormats";
+import { useAuthContext } from "@/contexts/AuthContext";
+import { ChannelMode } from "@/hooks/useFrequencyGraph";
 import { toast } from "sonner";
 
 interface EQAssistantPanelProps {
@@ -58,6 +61,7 @@ interface EQAssistantPanelProps {
   initialConstraints?: EQConstraints;
   onGenerated?: (goal: EQGoal, result: EQResult, constraints: EQConstraints) => void;
   onReset?: () => void;
+  onSaveTune?: () => void;
 }
 
 // Friendly goal labels with technical descriptions
@@ -99,8 +103,11 @@ export function EQAssistantPanel({
   initialResult,
   initialConstraints,
   onGenerated,
-  onReset
+  onReset,
+  onSaveTune
 }: EQAssistantPanelProps) {
+  const navigate = useNavigate();
+  const { user } = useAuthContext();
   const [selectedGoal, setSelectedGoal] = useState<EQGoal | null>(initialGoal || null);
   const [result, setResult] = useState<EQResult | null>(initialResult || null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -410,6 +417,24 @@ export function EQAssistantPanel({
                   ))}
                 </ul>
               </div>
+
+              {/* Save Tune Button */}
+              {result.filters.length > 0 && (
+                <Button 
+                  className="w-full transition-all hover:scale-[1.02]" 
+                  onClick={() => {
+                    if (!user) {
+                      toast.error("Sign in to save tunes");
+                      navigate("/auth");
+                      return;
+                    }
+                    onSaveTune?.();
+                  }}
+                >
+                  <Save className="w-4 h-4 mr-2" />
+                  Save Tune
+                </Button>
+              )}
 
               {/* Reset Button */}
               <Button 

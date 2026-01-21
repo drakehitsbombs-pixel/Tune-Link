@@ -1,6 +1,8 @@
 import { useParams, Link } from 'react-router-dom';
 import { useAuthContext } from '@/contexts/AuthContext';
 import { useProfile, useFollowStatus } from '@/hooks/useProfile';
+import { useUserTunes } from '@/hooks/useTunes';
+import { TuneCard } from '@/components/tune/TuneCard';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -16,8 +18,14 @@ export default function Profile() {
     profile?.id,
     currentProfile?.id
   );
+  const { data: tunes, isLoading: tunesLoading } = useUserTunes(profile?.id);
 
   const isOwnProfile = currentProfile?.id === profile?.id;
+
+  // Filter tunes based on visibility for non-owners
+  const visibleTunes = tunes?.filter(tune => 
+    isOwnProfile || tune.visibility !== 'private'
+  ) || [];
 
   const handleFollow = async () => {
     if (!user) {
@@ -139,6 +147,9 @@ export default function Profile() {
           >
             <Music className="w-4 h-4 mr-2" />
             Tunes
+            {visibleTunes.length > 0 && (
+              <span className="ml-1 text-xs text-muted-foreground">({visibleTunes.length})</span>
+            )}
           </TabsTrigger>
           <TabsTrigger
             value="likes"
@@ -157,17 +168,29 @@ export default function Profile() {
         </TabsList>
 
         <TabsContent value="tunes" className="mt-6">
-          <Card className="glass-card">
-            <CardContent className="py-12 text-center">
-              <Music className="w-12 h-12 mx-auto mb-4 text-muted-foreground/50" />
-              <h3 className="font-display font-semibold mb-2">No tunes yet</h3>
-              <p className="text-sm text-muted-foreground">
-                {isOwnProfile
-                  ? "You haven't saved any EQ presets yet. Create one to see it here!"
-                  : `@${profile.username} hasn't shared any tunes yet.`}
-              </p>
-            </CardContent>
-          </Card>
+          {tunesLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : visibleTunes.length > 0 ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {visibleTunes.map(tune => (
+                <TuneCard key={tune.id} tune={tune} showOwner={false} />
+              ))}
+            </div>
+          ) : (
+            <Card className="glass-card">
+              <CardContent className="py-12 text-center">
+                <Music className="w-12 h-12 mx-auto mb-4 text-muted-foreground/50" />
+                <h3 className="font-display font-semibold mb-2">No tunes yet</h3>
+                <p className="text-sm text-muted-foreground">
+                  {isOwnProfile
+                    ? "You haven't saved any EQ presets yet. Create one to see it here!"
+                    : `@${profile.username} hasn't shared any tunes yet.`}
+                </p>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
         <TabsContent value="likes" className="mt-6">

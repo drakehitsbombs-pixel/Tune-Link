@@ -320,6 +320,81 @@ export type Database = {
           },
         ]
       }
+      tunes: {
+        Row: {
+          channel: string | null
+          created_at: string
+          custom_model_name: string | null
+          description: string | null
+          filters: Json
+          forked_from_tune_id: string | null
+          goal_tags: string[] | null
+          id: string
+          mode: string
+          model_id: string | null
+          overlay_model_ids: string[] | null
+          owner_id: string
+          smoothing: number | null
+          target_id: string | null
+          title: string
+          updated_at: string
+          visibility: string
+        }
+        Insert: {
+          channel?: string | null
+          created_at?: string
+          custom_model_name?: string | null
+          description?: string | null
+          filters?: Json
+          forked_from_tune_id?: string | null
+          goal_tags?: string[] | null
+          id?: string
+          mode?: string
+          model_id?: string | null
+          overlay_model_ids?: string[] | null
+          owner_id: string
+          smoothing?: number | null
+          target_id?: string | null
+          title: string
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          channel?: string | null
+          created_at?: string
+          custom_model_name?: string | null
+          description?: string | null
+          filters?: Json
+          forked_from_tune_id?: string | null
+          goal_tags?: string[] | null
+          id?: string
+          mode?: string
+          model_id?: string | null
+          overlay_model_ids?: string[] | null
+          owner_id?: string
+          smoothing?: number | null
+          target_id?: string | null
+          title?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tunes_forked_from_tune_id_fkey"
+            columns: ["forked_from_tune_id"]
+            isOneToOne: false
+            referencedRelation: "tunes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tunes_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string | null
