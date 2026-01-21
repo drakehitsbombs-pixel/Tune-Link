@@ -23,6 +23,7 @@ import { BasicEQMode } from "@/components/model-viewer/BasicEQMode";
 import { RequestModelButton } from "@/components/model-viewer/RequestModelButton";
 import { SaveTuneModal } from "@/components/tune/SaveTuneModal";
 import { CommunityTunes } from "@/components/model-viewer/CommunityTunes";
+import { ProGraphSettings } from "@/components/model-viewer/graph/ProGraphSettings";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ChannelMode, SmoothingPreset } from "@/hooks/useFrequencyGraph";
 import { EQGoal, EQResult, EQConstraints } from "@/hooks/useEQGenerator";
@@ -57,6 +58,12 @@ export default function ModelViewer() {
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [saveTuneModalOpen, setSaveTuneModalOpen] = useState(false);
   const [basicEQMode, setBasicEQMode] = useState(false);
+  
+  // Pro graph settings
+  const [normalize, setNormalize] = useState<"off" | "1kHz" | "500Hz">("off");
+  const [deltaMode, setDeltaMode] = useState(false);
+  const [showChannelMismatch, setShowChannelMismatch] = useState(false);
+  const [pinnedCurves, setPinnedCurves] = useState<Set<string>>(new Set());
   
   // EQ state for sharing
   const [currentGoal, setCurrentGoal] = useState<EQGoal | undefined>(undefined);
@@ -217,6 +224,22 @@ export default function ModelViewer() {
     setCurrentResult(null);
   }, []);
 
+  // Can show delta mode when exactly 2 models selected
+  const canShowDelta = currentModel && comparisonModels.length === 1;
+  
+  // Handle pin curve
+  const handlePinCurve = useCallback((id: string) => {
+    setPinnedCurves(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }, []);
+
   const graphAreaProps = {
     currentModel,
     comparisonModels,
@@ -224,7 +247,12 @@ export default function ModelViewer() {
     channelMode,
     smoothing,
     showTarget,
-    isProMode
+    isProMode,
+    normalize: isProMode ? normalize : "off" as const,
+    deltaMode: isProMode && deltaMode && canShowDelta,
+    showChannelMismatch: isProMode && showChannelMismatch && channelMode === "avg",
+    pinnedCurves,
+    onPinCurve: handlePinCurve
   };
 
   const sidebarProps = {
@@ -469,6 +497,19 @@ export default function ModelViewer() {
             
             {/* Share Button */}
             <ShareButton />
+
+            {/* Pro Graph Settings - only in Pro mode */}
+            {isProMode && (
+              <ProGraphSettings
+                normalize={normalize}
+                onNormalizeChange={setNormalize}
+                deltaMode={deltaMode}
+                onDeltaModeChange={setDeltaMode}
+                showChannelMismatch={showChannelMismatch}
+                onShowChannelMismatchChange={setShowChannelMismatch}
+                canShowDelta={!!canShowDelta}
+              />
+            )}
 
             {/* Mode Toggle */}
             <div className="flex items-center gap-3 bg-secondary/50 rounded-full px-3 py-1.5">

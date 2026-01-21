@@ -1,6 +1,7 @@
 import { FrequencyGraph } from "./FrequencyGraph";
 import { useFrequencyGraph, ChannelMode, SmoothingPreset } from "@/hooks/useFrequencyGraph";
 import { HeadphoneModel, TargetCurve } from "@/types/audio";
+import { NormalizeOption } from "./graph/ProGraphSettings";
 
 interface GraphAreaProps {
   currentModel: HeadphoneModel | null;
@@ -10,6 +11,11 @@ interface GraphAreaProps {
   smoothing: number;
   showTarget: boolean;
   isProMode?: boolean;
+  normalize?: NormalizeOption;
+  deltaMode?: boolean;
+  showChannelMismatch?: boolean;
+  pinnedCurves?: Set<string>;
+  onPinCurve?: (id: string) => void;
 }
 
 export function GraphArea({
@@ -19,15 +25,23 @@ export function GraphArea({
   channelMode,
   smoothing,
   showTarget,
-  isProMode = false
+  isProMode = false,
+  normalize = "off",
+  deltaMode = false,
+  showChannelMismatch = false,
+  pinnedCurves = new Set(),
+  onPinCurve
 }: GraphAreaProps) {
-  const { graphData, curveConfigs, yDomain } = useFrequencyGraph({
+  const { graphData, curveConfigs, yDomain, canShowDelta } = useFrequencyGraph({
     currentModel,
     comparisonModels,
     target,
     channelMode,
     smoothing,
-    showTarget
+    showTarget,
+    normalize,
+    deltaMode,
+    showChannelMismatch
   });
 
   return (
@@ -38,6 +52,9 @@ export function GraphArea({
           curveConfigs={curveConfigs}
           yDomain={yDomain}
           isProMode={isProMode}
+          pinnedCurves={pinnedCurves}
+          onPinCurve={onPinCurve}
+          canShowDelta={canShowDelta}
         />
       </div>
     </div>

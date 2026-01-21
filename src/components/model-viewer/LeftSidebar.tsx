@@ -188,8 +188,8 @@ export function LeftSidebar({
             </div>
           )}
 
-          {/* Add Comparison Button */}
-          {comparisonModels.length < 3 && (
+          {/* Add Comparison Button - 3 max in Simple, 6 max in Pro */}
+          {comparisonModels.length < (isProMode ? 6 : 3) && (
             <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="w-full mt-2 transition-all hover:border-primary/50 hover:bg-primary/5">
