@@ -1,4 +1,4 @@
-import { ChevronDown, Headphones, X, Plus, Ear, Search } from "lucide-react";
+import { ChevronDown, Headphones, X, Plus, Ear, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -30,8 +30,10 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useState, useMemo } from "react";
 import { HeadphoneModel, TargetsData } from "@/types/audio";
+import { ChannelMode, SmoothingPreset } from "@/hooks/useFrequencyGraph";
 import modelsData from "@/data/models.json";
 import targetsData from "@/data/targets.json";
 
@@ -46,6 +48,14 @@ interface LeftSidebarProps {
   onRemoveComparison: (modelId: string) => void;
   selectedTarget: string;
   onTargetChange: (targetId: string) => void;
+  showTarget: boolean;
+  onShowTargetChange: (show: boolean) => void;
+  channelMode: ChannelMode;
+  onChannelModeChange: (mode: ChannelMode) => void;
+  smoothing: number;
+  onSmoothingChange: (value: number) => void;
+  smoothingPreset: SmoothingPreset;
+  onSmoothingPresetChange: (preset: SmoothingPreset) => void;
 }
 
 export function LeftSidebar({ 
@@ -55,7 +65,15 @@ export function LeftSidebar({
   onAddComparison,
   onRemoveComparison,
   selectedTarget,
-  onTargetChange
+  onTargetChange,
+  showTarget,
+  onShowTargetChange,
+  channelMode,
+  onChannelModeChange,
+  smoothing,
+  onSmoothingChange,
+  smoothingPreset,
+  onSmoothingPresetChange
 }: LeftSidebarProps) {
   const [modelsOpen, setModelsOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(true);
@@ -84,6 +102,13 @@ export function LeftSidebar({
     setAddDialogOpen(false);
     setSearchQuery("");
   };
+
+  // Simple mode target options
+  const simpleTargetOptions = [
+    { id: "harman", name: "Harman-ish" },
+    { id: "neutral", name: "Neutral" },
+    { id: "off", name: "Off" }
+  ];
 
   return (
     <div className="h-full overflow-y-auto p-4 space-y-4">
@@ -200,48 +225,113 @@ export function LeftSidebar({
         <CollapsibleContent className="mt-2 space-y-4">
           {/* Target */}
           <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground">Target Curve</Label>
-            <Select value={selectedTarget} onValueChange={onTargetChange}>
-              <SelectTrigger className="bg-card">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="bg-card border-border">
-                {Object.values(targets).map((target) => (
-                  <SelectItem key={target.id} value={target.id}>
-                    {target.name}
-                  </SelectItem>
+            <div className="flex items-center justify-between">
+              <Label className="text-xs text-muted-foreground">Target Curve</Label>
+              {selectedTarget !== "off" && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="w-6 h-6"
+                  onClick={() => onShowTargetChange(!showTarget)}
+                >
+                  {showTarget ? (
+                    <Eye className="w-3 h-3" />
+                  ) : (
+                    <EyeOff className="w-3 h-3" />
+                  )}
+                </Button>
+              )}
+            </div>
+            {isProMode ? (
+              <Select value={selectedTarget} onValueChange={onTargetChange}>
+                <SelectTrigger className="bg-card">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-card border-border">
+                  <SelectItem value="off">Off</SelectItem>
+                  {Object.values(targets).map((target) => (
+                    <SelectItem key={target.id} value={target.id}>
+                      {target.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <ToggleGroup 
+                type="single" 
+                value={selectedTarget}
+                onValueChange={(value) => value && onTargetChange(value)}
+                className="justify-start"
+              >
+                {simpleTargetOptions.map((option) => (
+                  <ToggleGroupItem
+                    key={option.id}
+                    value={option.id}
+                    className="text-xs px-2.5"
+                  >
+                    {option.name}
+                  </ToggleGroupItem>
                 ))}
-              </SelectContent>
-            </Select>
+              </ToggleGroup>
+            )}
           </div>
 
-          {/* Smoothing - Pro only */}
-          {isProMode && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs text-muted-foreground">Smoothing</Label>
-                <span className="text-xs text-muted-foreground">1/12 oct</span>
-              </div>
-              <Slider defaultValue={[50]} max={100} step={1} disabled />
-            </div>
-          )}
+          {/* Channel Mode */}
+          <div className="space-y-2">
+            <Label className="text-xs text-muted-foreground">Channel</Label>
+            <ToggleGroup 
+              type="single" 
+              value={channelMode}
+              onValueChange={(value) => value && onChannelModeChange(value as ChannelMode)}
+              className="justify-start"
+            >
+              <ToggleGroupItem value="left" className="text-xs px-3">
+                L
+              </ToggleGroupItem>
+              <ToggleGroupItem value="avg" className="text-xs px-3">
+                Avg
+              </ToggleGroupItem>
+              <ToggleGroupItem value="right" className="text-xs px-3">
+                R
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
 
-          {/* Channel Toggle - Pro only */}
-          {isProMode && (
-            <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">Channel</Label>
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <Switch id="left" disabled />
-                  <Label htmlFor="left" className="text-xs">Left</Label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Switch id="right" defaultChecked disabled />
-                  <Label htmlFor="right" className="text-xs">Right</Label>
-                </div>
-              </div>
+          {/* Smoothing */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs text-muted-foreground">Smoothing</Label>
+              {isProMode && (
+                <span className="text-xs text-muted-foreground font-mono">{smoothing}</span>
+              )}
             </div>
-          )}
+            {isProMode ? (
+              <Slider 
+                value={[smoothing]} 
+                onValueChange={([value]) => onSmoothingChange(value)}
+                max={10} 
+                min={0}
+                step={1} 
+              />
+            ) : (
+              <ToggleGroup 
+                type="single" 
+                value={smoothingPreset}
+                onValueChange={(value) => value && onSmoothingPresetChange(value as SmoothingPreset)}
+                className="justify-start"
+              >
+                <ToggleGroupItem value="low" className="text-xs px-2.5">
+                  Low
+                </ToggleGroupItem>
+                <ToggleGroupItem value="medium" className="text-xs px-2.5">
+                  Medium
+                </ToggleGroupItem>
+                <ToggleGroupItem value="high" className="text-xs px-2.5">
+                  High
+                </ToggleGroupItem>
+              </ToggleGroup>
+            )}
+          </div>
 
           {/* Compensation - Pro only */}
           {isProMode && (

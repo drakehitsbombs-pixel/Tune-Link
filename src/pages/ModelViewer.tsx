@@ -11,10 +11,13 @@ import { LeftSidebar } from "@/components/model-viewer/LeftSidebar";
 import { GraphArea } from "@/components/model-viewer/GraphArea";
 import { EQAssistantPanel } from "@/components/model-viewer/EQAssistantPanel";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { ChannelMode, SmoothingPreset } from "@/hooks/useFrequencyGraph";
 import modelsData from "@/data/models.json";
-import { HeadphoneModel } from "@/types/audio";
+import targetsData from "@/data/targets.json";
+import { HeadphoneModel, TargetsData } from "@/types/audio";
 
 const models = modelsData as HeadphoneModel[];
+const targets = targetsData as TargetsData;
 
 export default function ModelViewer() {
   const { id } = useParams();
@@ -26,10 +29,17 @@ export default function ModelViewer() {
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [mobileLeftOpen, setMobileLeftOpen] = useState(false);
   const [comparisonModels, setComparisonModels] = useState<HeadphoneModel[]>([]);
-  const [selectedTarget, setSelectedTarget] = useState("harman");
+  const [selectedTarget, setSelectedTarget] = useState<string>("harman");
+  const [showTarget, setShowTarget] = useState(true);
+  const [channelMode, setChannelMode] = useState<ChannelMode>("avg");
+  const [smoothing, setSmoothing] = useState(5);
+  const [smoothingPreset, setSmoothingPreset] = useState<SmoothingPreset>("medium");
 
   // Find current model
   const currentModel = models.find(m => m.id === id) || null;
+  
+  // Get the selected target curve
+  const targetCurve = selectedTarget !== "off" ? targets[selectedTarget] : null;
 
   const toggleMode = () => {
     setSearchParams({ mode: isProMode ? "simple" : "pro" });
@@ -45,6 +55,49 @@ export default function ModelViewer() {
     setComparisonModels(prev => prev.filter(m => m.id !== modelId));
   }, []);
 
+  // Handle smoothing preset change (simple mode)
+  const handleSmoothingPresetChange = useCallback((preset: SmoothingPreset) => {
+    setSmoothingPreset(preset);
+    const presetValues = { low: 2, medium: 5, high: 8 };
+    setSmoothing(presetValues[preset]);
+  }, []);
+
+  // Handle numeric smoothing change (pro mode)
+  const handleSmoothingChange = useCallback((value: number) => {
+    setSmoothing(value);
+    // Update preset based on value
+    if (value <= 3) setSmoothingPreset("low");
+    else if (value <= 6) setSmoothingPreset("medium");
+    else setSmoothingPreset("high");
+  }, []);
+
+  const graphAreaProps = {
+    currentModel,
+    comparisonModels,
+    target: targetCurve,
+    channelMode,
+    smoothing,
+    showTarget
+  };
+
+  const sidebarProps = {
+    isProMode,
+    currentModel,
+    comparisonModels,
+    onAddComparison: handleAddComparison,
+    onRemoveComparison: handleRemoveComparison,
+    selectedTarget,
+    onTargetChange: setSelectedTarget,
+    showTarget,
+    onShowTargetChange: setShowTarget,
+    channelMode,
+    onChannelModeChange: setChannelMode,
+    smoothing,
+    onSmoothingChange: handleSmoothingChange,
+    smoothingPreset,
+    onSmoothingPresetChange: handleSmoothingPresetChange
+  };
+
   // Mobile layout
   if (isMobile) {
     return (
@@ -59,15 +112,7 @@ export default function ModelViewer() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 p-0">
-              <LeftSidebar 
-                isProMode={isProMode} 
-                currentModel={currentModel}
-                comparisonModels={comparisonModels}
-                onAddComparison={handleAddComparison}
-                onRemoveComparison={handleRemoveComparison}
-                selectedTarget={selectedTarget}
-                onTargetChange={setSelectedTarget}
-              />
+              <LeftSidebar {...sidebarProps} />
             </SheetContent>
           </Sheet>
 
@@ -101,7 +146,7 @@ export default function ModelViewer() {
 
         {/* Graph Area */}
         <div className="flex-1 p-4">
-          <GraphArea />
+          <GraphArea {...graphAreaProps} />
         </div>
 
         {/* EQ Panel Drawer */}
@@ -137,15 +182,7 @@ export default function ModelViewer() {
               <PanelLeftClose className="w-4 h-4" />
             </Button>
           </div>
-          <LeftSidebar 
-            isProMode={isProMode} 
-            currentModel={currentModel}
-            comparisonModels={comparisonModels}
-            onAddComparison={handleAddComparison}
-            onRemoveComparison={handleRemoveComparison}
-            selectedTarget={selectedTarget}
-            onTargetChange={setSelectedTarget}
-          />
+          <LeftSidebar {...sidebarProps} />
         </div>
       )}
 
@@ -222,7 +259,7 @@ export default function ModelViewer() {
 
         {/* Graph Area */}
         <div className="flex-1 p-4 overflow-auto">
-          <GraphArea />
+          <GraphArea {...graphAreaProps} />
         </div>
       </div>
 
