@@ -38,6 +38,8 @@ import { TuneFiltersDisplay } from "@/components/tune/TuneFiltersDisplay";
 import { TuneExportDropdown } from "@/components/tune/TuneExportDropdown";
 import { EditTuneModal } from "@/components/tune/EditTuneModal";
 import { VisibilityControls } from "@/components/tune/VisibilityControls";
+import { TuneActions } from "@/components/tune/TuneActions";
+import { ForkAttribution } from "@/components/tune/ForkAttribution";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import modelsData from "@/data/models.json";
@@ -214,12 +216,15 @@ export default function TuneDetail() {
           </Link>
         )}
 
+        {/* Fork attribution */}
         {tune.forked_from_tune_id && (
-          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-            <GitFork className="w-3 h-3" />
-            <span>Forked from another tune</span>
-          </div>
+          <ForkAttribution forkedFromTuneId={tune.forked_from_tune_id} />
         )}
+
+        {/* Social actions */}
+        <div className="flex items-center gap-4">
+          <TuneActions tune={tune} showCounts />
+        </div>
       </div>
 
       <Separator />
