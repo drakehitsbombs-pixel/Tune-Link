@@ -1,11 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Zap, Copy, RotateCcw, Check, Info, Download, FileText, Lightbulb, HelpCircle, Save } from "lucide-react";
+import { Zap, Copy, RotateCcw, Check, Info, Download, FileText, Lightbulb, HelpCircle, Save, Eye, EyeOff, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -33,12 +34,19 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { HeadphoneModel, TargetCurve } from "@/types/audio";
 import { 
   useEQGenerator, 
   EQGoal, 
   EQResult, 
-  EQConstraints, 
+  EQConstraints,
+  EQFilter,
+  FilterType,
   formatFilterType,
   formatFrequency 
 } from "@/hooks/useEQGenerator";
@@ -51,6 +59,10 @@ import {
 import { useAuthContext } from "@/contexts/AuthContext";
 import { ChannelMode } from "@/hooks/useFrequencyGraph";
 import { toast } from "sonner";
+import { FilterEditor } from "@/components/eq/FilterEditor";
+import { PreampControl } from "@/components/eq/PreampControl";
+import { ResidualErrorDisplay } from "@/components/eq/ResidualErrorDisplay";
+import { calculatePreamp, calculateResidualError, applyCorrectedCurve } from "@/lib/eqProcessor";
 
 interface EQAssistantPanelProps {
   isProMode: boolean;
@@ -122,10 +134,19 @@ export function EQAssistantPanel({
       qMax: 6,
     }
   );
+  
+  // Pro mode: manual editing state
+  const [editableFilters, setEditableFilters] = useState<EQFilter[]>([]);
+  const [preventClipping, setPreventClipping] = useState(true);
+  const [showPreview, setShowPreview] = useState(true);
+  const [isEditing, setIsEditing] = useState(false);
 
   useEffect(() => {
     if (initialGoal) setSelectedGoal(initialGoal);
-    if (initialResult) setResult(initialResult);
+    if (initialResult) {
+      setResult(initialResult);
+      setEditableFilters(initialResult.filters);
+    }
     if (initialConstraints) setConstraints(initialConstraints);
   }, [initialGoal, initialResult, initialConstraints]);
 
@@ -134,6 +155,62 @@ export function EQAssistantPanel({
     target,
     constraints
   });
+  
+  // Get averaged curve for calculations
+  const averagedCurve = useMemo(() => {
+    if (!currentModel) return [];
+    return currentModel.curves.left.map((point, i) => ({
+      freq: point.freq,
+      db: (point.db + (currentModel.curves.right[i]?.db ?? point.db)) / 2
+    }));
+  }, [currentModel]);
+  
+  // Current working filters (either from result or manual edits)
+  const workingFilters = useMemo(() => {
+    return isEditing ? editableFilters : (result?.filters || []);
+  }, [isEditing, editableFilters, result]);
+  
+  // Calculate preamp recommendation
+  const recommendedPreamp = useMemo(() => {
+    return calculatePreamp(workingFilters);
+  }, [workingFilters]);
+  
+  // Calculate residual error (only meaningful with target)
+  const residualError = useMemo(() => {
+    if (!target || averagedCurve.length === 0) {
+      return { averageError: 0, maxError: 0, rmsError: 0 };
+    }
+    const correctedCurve = applyCorrectedCurve(averagedCurve, workingFilters);
+    return calculateResidualError(correctedCurve, target.curve);
+  }, [averagedCurve, workingFilters, target]);
+  
+  // Handle filter changes in edit mode
+  const handleFiltersChange = useCallback((filters: EQFilter[]) => {
+    setEditableFilters(filters);
+    // Update result with edited filters
+    if (result) {
+      setResult({ ...result, filters });
+      if (selectedGoal) {
+        onGenerated?.(selectedGoal, { ...result, filters }, constraints);
+      }
+    }
+  }, [result, selectedGoal, constraints, onGenerated]);
+  
+  // Start editing (Pro mode only)
+  const handleStartEditing = useCallback(() => {
+    if (result) {
+      setEditableFilters([...result.filters]);
+    }
+    setIsEditing(true);
+  }, [result]);
+  
+  // Stop editing
+  const handleStopEditing = useCallback(() => {
+    setIsEditing(false);
+    if (result && editableFilters.length > 0) {
+      setResult({ ...result, filters: editableFilters });
+    }
+  }, [result, editableFilters]);
 
   const handleGoalSelect = (goalId: EQGoal) => {
     setSelectedGoal(goalId === selectedGoal ? null : goalId);
@@ -143,10 +220,12 @@ export function EQAssistantPanel({
     if (!selectedGoal || !currentModel) return;
     
     setIsGenerating(true);
+    setIsEditing(false);
     
     setTimeout(() => {
       const eqResult = generateEQ(selectedGoal);
       setResult(eqResult);
+      setEditableFilters(eqResult?.filters || []);
       setIsGenerating(false);
       
       if (eqResult && eqResult.filters.length > 0) {
@@ -159,6 +238,8 @@ export function EQAssistantPanel({
   const handleReset = () => {
     setResult(null);
     setSelectedGoal(null);
+    setEditableFilters([]);
+    setIsEditing(false);
     onReset?.();
   };
 
@@ -347,8 +428,51 @@ export function EQAssistantPanel({
           {/* Results */}
           {result ? (
             <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
-              {/* Filters Table */}
-              {result.filters.length > 0 ? (
+              {/* Residual Error - show when targeting */}
+              {selectedGoal === "target" && target && (
+                <ResidualErrorDisplay
+                  averageError={residualError.averageError}
+                  maxError={residualError.maxError}
+                  rmsError={residualError.rmsError}
+                  hasTarget={true}
+                />
+              )}
+              
+              {/* Preamp Control */}
+              {workingFilters.length > 0 && (
+                <PreampControl
+                  recommendedPreamp={recommendedPreamp}
+                  preventClipping={preventClipping}
+                  onPreventClippingChange={setPreventClipping}
+                />
+              )}
+              
+              {/* Pro Mode: Edit Toggle */}
+              {isProMode && workingFilters.length > 0 && (
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs text-muted-foreground">
+                    {isEditing ? "Editing filters" : "Generated filters"}
+                  </Label>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={isEditing ? handleStopEditing : handleStartEditing}
+                    className="h-7 text-xs"
+                  >
+                    <Settings2 className="w-3 h-3 mr-1" />
+                    {isEditing ? "Done Editing" : "Edit Manually"}
+                  </Button>
+                </div>
+              )}
+              
+              {/* Filters Display - Pro Mode Editing or Simple Mode View */}
+              {isProMode && isEditing ? (
+                <FilterEditor
+                  filters={editableFilters}
+                  onFiltersChange={handleFiltersChange}
+                  maxBands={constraints.bandCount}
+                />
+              ) : workingFilters.length > 0 ? (
                 <div className="rounded-lg border border-border overflow-hidden">
                   <Table>
                     <TableHeader>
@@ -371,7 +495,7 @@ export function EQAssistantPanel({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {result.filters.map((filter) => (
+                      {workingFilters.map((filter) => (
                         <TableRow key={filter.id} className="transition-colors">
                           <TableCell className="font-mono text-xs text-muted-foreground">
                             {filter.id}
