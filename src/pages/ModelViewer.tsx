@@ -21,6 +21,7 @@ import { ModelNotFound } from "@/components/model-viewer/ModelNotFound";
 import { UploadMeasurementModal } from "@/components/model-viewer/UploadMeasurementModal";
 import { BasicEQMode } from "@/components/model-viewer/BasicEQMode";
 import { RequestModelButton } from "@/components/model-viewer/RequestModelButton";
+import { SaveTuneModal } from "@/components/tune/SaveTuneModal";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ChannelMode, SmoothingPreset } from "@/hooks/useFrequencyGraph";
 import { EQGoal, EQResult, EQConstraints } from "@/hooks/useEQGenerator";
@@ -53,6 +54,7 @@ export default function ModelViewer() {
   const [shareLoading, setShareLoading] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [saveTuneModalOpen, setSaveTuneModalOpen] = useState(false);
   const [basicEQMode, setBasicEQMode] = useState(false);
   
   // EQ state for sharing
@@ -249,7 +251,8 @@ export default function ModelViewer() {
     initialResult: currentResult,
     initialConstraints: constraints,
     onGenerated: handleEQGenerated,
-    onReset: handleEQReset
+    onReset: handleEQReset,
+    onSaveTune: () => setSaveTuneModalOpen(true)
   };
 
   // Share button component
@@ -527,6 +530,18 @@ export default function ModelViewer() {
       open={uploadModalOpen}
       onOpenChange={setUploadModalOpen}
       onUploadComplete={handleUploadComplete}
+    />
+    <SaveTuneModal
+      open={saveTuneModalOpen}
+      onOpenChange={setSaveTuneModalOpen}
+      currentModel={currentModel}
+      filters={currentResult?.filters || []}
+      goal={currentGoal}
+      targetId={selectedTarget !== "off" ? selectedTarget : undefined}
+      mode={isProMode ? "pro" : "simple"}
+      smoothing={smoothing}
+      channel={channelMode}
+      overlayModelIds={comparisonModels.map(m => m.id)}
     />
     </>
   );
