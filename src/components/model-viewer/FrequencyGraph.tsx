@@ -14,6 +14,7 @@ import { CurveConfig, GraphDataPoint } from "@/hooks/useFrequencyGraph";
 import { GraphControls, ZOOM_PRESETS } from "./graph/GraphControls";
 import { RegionLabels } from "./graph/RegionLabels";
 import { InspectMarkers } from "./graph/InspectMarkers";
+import { EnhancedLegend } from "./graph/EnhancedLegend";
 import { useGraphInteraction } from "./graph/useGraphInteraction";
 
 interface FrequencyGraphProps {
@@ -21,6 +22,9 @@ interface FrequencyGraphProps {
   curveConfigs: CurveConfig[];
   yDomain: [number, number];
   isProMode?: boolean;
+  pinnedCurves?: Set<string>;
+  onPinCurve?: (id: string) => void;
+  canShowDelta?: boolean;
 }
 
 // Extended logarithmic x-axis ticks for pro audio
@@ -151,6 +155,9 @@ export function FrequencyGraph({
   curveConfigs,
   yDomain,
   isProMode = false,
+  pinnedCurves = new Set(),
+  onPinCurve,
+  canShowDelta = false,
 }: FrequencyGraphProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [chartDimensions, setChartDimensions] = useState<{
@@ -164,13 +171,22 @@ export function FrequencyGraph({
   const [visibleCurves, setVisibleCurves] = useState<Set<string>>(
     () => new Set(curveConfigs.map((c) => c.id))
   );
+  
+  // Track soloed curve (only one at a time)
+  const [soloedCurve, setSoloedCurve] = useState<string | null>(null);
 
   // Update visible curves when configs change
   useEffect(() => {
     setVisibleCurves(new Set(curveConfigs.map((c) => c.id)));
+    setSoloedCurve(null); // Reset solo when configs change
   }, [curveConfigs]);
 
   const toggleCurve = useCallback((id: string) => {
+    // If a curve is soloed, unsolo first
+    if (soloedCurve) {
+      setSoloedCurve(null);
+      return;
+    }
     setVisibleCurves((prev) => {
       const next = new Set(prev);
       if (next.has(id)) {
@@ -180,7 +196,15 @@ export function FrequencyGraph({
       }
       return next;
     });
+  }, [soloedCurve]);
+  
+  const handleSoloCurve = useCallback((id: string) => {
+    setSoloedCurve((prev) => (prev === id ? null : id));
   }, []);
+  
+  const handlePinCurve = useCallback((id: string) => {
+    onPinCurve?.(id);
+  }, [onPinCurve]);
 
   // Graph interaction state and handlers
   const {
@@ -400,25 +424,38 @@ export function FrequencyGraph({
             />
 
             {/* Render lines for each curve */}
-            {curveConfigs.map((config) => (
-              <Line
-                key={config.id}
-                type="monotone"
-                dataKey={config.id}
-                stroke={config.color}
-                strokeWidth={config.isTarget ? 1.5 : 2}
-                strokeDasharray={config.isDashed ? "6 4" : undefined}
-                dot={false}
-                activeDot={{
-                  r: 4,
-                  stroke: config.color,
-                  strokeWidth: 2,
-                  fill: "hsl(var(--background))",
-                }}
-                hide={!visibleCurves.has(config.id)}
-                isAnimationActive={false}
-              />
-            ))}
+            {curveConfigs.map((config) => {
+              // Determine visibility based on solo state
+              const isVisible = soloedCurve 
+                ? soloedCurve === config.id 
+                : visibleCurves.has(config.id);
+              
+              // Ghost curves (L/R channels) render with reduced opacity
+              const isGhost = config.isGhost;
+              const strokeWidth = isGhost ? 1 : config.isTarget ? 1.5 : 2;
+              const opacity = isGhost ? 0.3 : 1;
+              
+              return (
+                <Line
+                  key={config.id}
+                  type="monotone"
+                  dataKey={config.id}
+                  stroke={config.color}
+                  strokeWidth={strokeWidth}
+                  strokeDasharray={config.isDashed ? "6 4" : isGhost ? "2 2" : undefined}
+                  strokeOpacity={opacity}
+                  dot={false}
+                  activeDot={isGhost ? false : {
+                    r: 4,
+                    stroke: config.color,
+                    strokeWidth: 2,
+                    fill: "hsl(var(--background))",
+                  }}
+                  hide={!isVisible}
+                  isAnimationActive={false}
+                />
+              );
+            })}
           </LineChart>
         </ResponsiveContainer>
 
@@ -442,11 +479,16 @@ export function FrequencyGraph({
         />
       )}
 
-      {/* Legend */}
-      <CustomLegend
-        curveConfigs={curveConfigs}
+      {/* Legend - filter out ghost curves for cleaner display */}
+      <EnhancedLegend
+        curveConfigs={curveConfigs.filter(c => !c.isGhost)}
         visibleCurves={visibleCurves}
+        pinnedCurves={pinnedCurves}
+        soloedCurve={soloedCurve}
         onToggleCurve={toggleCurve}
+        onSoloCurve={handleSoloCurve}
+        onPinCurve={handlePinCurve}
+        isProMode={isProMode}
       />
 
       {/* X-axis label */}
