@@ -22,6 +22,7 @@ import { UploadMeasurementModal } from "@/components/model-viewer/UploadMeasurem
 import { BasicEQMode } from "@/components/model-viewer/BasicEQMode";
 import { RequestModelButton } from "@/components/model-viewer/RequestModelButton";
 import { SaveTuneModal } from "@/components/tune/SaveTuneModal";
+import { CommunityTunes } from "@/components/model-viewer/CommunityTunes";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ChannelMode, SmoothingPreset } from "@/hooks/useFrequencyGraph";
 import { EQGoal, EQResult, EQConstraints } from "@/hooks/useEQGenerator";
@@ -503,8 +504,18 @@ export default function ModelViewer() {
         </div>
 
         {/* Graph Area */}
-        <div className="flex-1 p-4 overflow-auto">
-          <GraphArea {...graphAreaProps} />
+        <div className="flex-1 flex flex-col min-h-0">
+          <div className="flex-1 p-4 overflow-auto">
+            <GraphArea {...graphAreaProps} />
+          </div>
+          
+          {/* Community Tunes Section */}
+          {currentModel && !currentModel.id.startsWith("upload-") && (
+            <CommunityTunes 
+              modelId={currentModel.id} 
+              modelName={`${currentModel.brand} ${currentModel.name}`} 
+            />
+          )}
         </div>
       </div>
 

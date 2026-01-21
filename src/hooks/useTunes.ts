@@ -126,20 +126,83 @@ export function useUserTunes(profileId: string | undefined) {
   });
 }
 
-// Fetch public tunes feed
-export function usePublicTunes(limit: number = 20) {
+// Fetch public tunes feed with optional filters
+export interface ExploreTunesFilters {
+  search?: string;
+  goalTags?: string[];
+  sortBy?: "newest" | "oldest";
+}
+
+export function useExploreTunes(filters: ExploreTunesFilters = {}, limit: number = 50) {
   return useQuery({
-    queryKey: ["public-tunes", limit],
+    queryKey: ["explore-tunes", filters, limit],
     queryFn: async (): Promise<Tune[]> => {
+      let query = supabase
+        .from("tunes")
+        .select(`
+          *,
+          owner:profiles!owner_id(id, username, display_name, avatar_url)
+        `)
+        .eq("visibility", "public");
+
+      // Sort
+      if (filters.sortBy === "oldest") {
+        query = query.order("created_at", { ascending: true });
+      } else {
+        query = query.order("created_at", { ascending: false });
+      }
+
+      const { data, error } = await query.limit(limit);
+
+      if (error) throw error;
+
+      let results = (data || []).map((tune) => ({
+        ...tune,
+        goal_tags: tune.goal_tags || [],
+        overlay_model_ids: tune.overlay_model_ids || [],
+        filters: parseFilters(tune.filters),
+        mode: tune.mode as "simple" | "pro",
+        visibility: tune.visibility as "private" | "unlisted" | "public",
+      }));
+
+      // Client-side filtering for search and goal tags
+      if (filters.search) {
+        const searchLower = filters.search.toLowerCase();
+        results = results.filter(tune => 
+          tune.title.toLowerCase().includes(searchLower) ||
+          tune.model_id?.toLowerCase().includes(searchLower) ||
+          tune.custom_model_name?.toLowerCase().includes(searchLower)
+        );
+      }
+
+      if (filters.goalTags && filters.goalTags.length > 0) {
+        results = results.filter(tune =>
+          filters.goalTags!.some(tag => tune.goal_tags.includes(tag))
+        );
+      }
+
+      return results;
+    },
+  });
+}
+
+// Fetch public tunes for a specific model
+export function useModelTunes(modelId: string | undefined) {
+  return useQuery({
+    queryKey: ["model-tunes", modelId],
+    queryFn: async (): Promise<Tune[]> => {
+      if (!modelId) return [];
+
       const { data, error } = await supabase
         .from("tunes")
         .select(`
           *,
           owner:profiles!owner_id(id, username, display_name, avatar_url)
         `)
+        .eq("model_id", modelId)
         .eq("visibility", "public")
         .order("created_at", { ascending: false })
-        .limit(limit);
+        .limit(6);
 
       if (error) throw error;
 
@@ -152,7 +215,13 @@ export function usePublicTunes(limit: number = 20) {
         visibility: tune.visibility as "private" | "unlisted" | "public",
       }));
     },
+    enabled: !!modelId,
   });
+}
+
+// Legacy public tunes (kept for compatibility)
+export function usePublicTunes(limit: number = 20) {
+  return useExploreTunes({}, limit);
 }
 
 // Create a new tune
