@@ -49,6 +49,7 @@ interface LeftSidebarProps {
   isProMode: boolean;
   currentModel: HeadphoneModel | null;
   comparisonModels: HeadphoneModel[];
+  maxComparisons?: number;
   onAddComparison: (model: HeadphoneModel) => void;
   onRemoveComparison: (modelId: string) => void;
   selectedTarget: string;
@@ -83,6 +84,7 @@ export function LeftSidebar({
   isProMode, 
   currentModel, 
   comparisonModels,
+  maxComparisons = 3,
   onAddComparison,
   onRemoveComparison,
   selectedTarget,
@@ -188,8 +190,8 @@ export function LeftSidebar({
             </div>
           )}
 
-          {/* Add Comparison Button - 3 max in Simple, 6 max in Pro */}
-          {comparisonModels.length < (isProMode ? 6 : 3) && (
+          {/* Add Comparison Button - use maxComparisons from props */}
+          {comparisonModels.length < maxComparisons && (
             <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="w-full mt-2 transition-all hover:border-primary/50 hover:bg-primary/5">
