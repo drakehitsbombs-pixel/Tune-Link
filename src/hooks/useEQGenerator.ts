@@ -3,7 +3,7 @@ import { FrequencyPoint, HeadphoneModel, TargetCurve } from "@/types/audio";
 
 export type EQGoal = "bass" | "harsh" | "vocal" | "sibilance" | "target";
 
-export type FilterType = "lowShelf" | "highShelf" | "peaking";
+export type FilterType = "lowShelf" | "highShelf" | "peaking" | "notch";
 
 export interface EQFilter {
   id: number;
@@ -410,6 +410,7 @@ export function formatFilterType(type: FilterType): string {
     case "lowShelf": return "Low Shelf";
     case "highShelf": return "High Shelf";
     case "peaking": return "Peaking";
+    case "notch": return "Notch";
     default: return type;
   }
 }
