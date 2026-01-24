@@ -24,6 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { PACKAGES } from "@/lib/constants";
 import { logger } from "@/lib/logger";
+import { IndexSyncPanel } from "@/components/admin/IndexSyncPanel";
 
 interface Order {
   id: string;
@@ -176,9 +177,12 @@ export default function Admin() {
         </div>
       </header>
       
-      <main className="container-wide py-8">
+      <main className="container-wide py-8 space-y-8">
+        {/* Index Sync Panel */}
+        <IndexSyncPanel />
+        
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-6">
+        <div className="flex flex-col sm:flex-row gap-4">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
