@@ -3,6 +3,7 @@ import { useDebouncedValue } from "@/hooks/useDebounce";
 import type { ViewerModel, ViewerStateV2 } from "@/hooks/useViewerStateV2";
 import type { TargetCurve } from "@/types/audio";
 import type { CurveConfig, GraphDataPoint, FrequencyPoint } from "@/components/viewer/ViewerFrequencyGraph";
+import type { EQFilter } from "@/hooks/useEQGenerator";
 
 export type ChannelMode = "left" | "right" | "avg";
 
@@ -18,6 +19,7 @@ const CURVE_COLORS = [
 
 const TARGET_COLOR = "hsl(0, 0%, 60%)";
 const DELTA_COLOR = "hsl(0, 70%, 55%)"; // Red for delta
+const CORRECTED_COLOR = "hsl(140, 70%, 50%)"; // Green for corrected curve
 
 // Simple smoothing function
 function smoothCurve(points: FrequencyPoint[], level: number): FrequencyPoint[] {
@@ -80,6 +82,94 @@ function downsampleCurve(points: FrequencyPoint[], targetCount: number): Frequen
   }
   
   return result;
+}
+
+// Apply EQ filters to a curve
+function applyEQFilters(curve: FrequencyPoint[], filters: EQFilter[]): FrequencyPoint[] {
+  return curve.map(point => {
+    let totalEffect = 0;
+    
+    for (const filter of filters) {
+      const logFreq = Math.log10(point.freq);
+      const logCenter = Math.log10(filter.freq);
+      const distance = logFreq - logCenter;
+      
+      let effect = 0;
+      
+      switch (filter.type) {
+        case "peaking":
+        case "notch": {
+          const qFactor = filter.q || 1;
+          const width = 1 / qFactor;
+          effect = filter.gain * Math.exp(-Math.pow(distance / width, 2) * 2);
+          break;
+        }
+        case "lowShelf": {
+          const transition = 0.3;
+          if (distance < -transition) {
+            effect = filter.gain;
+          } else if (distance < transition) {
+            const t = (distance + transition) / (transition * 2);
+            effect = filter.gain * (1 - t);
+          }
+          break;
+        }
+        case "highShelf": {
+          const transition = 0.3;
+          if (distance > transition) {
+            effect = filter.gain;
+          } else if (distance > -transition) {
+            const t = (distance + transition) / (transition * 2);
+            effect = filter.gain * t;
+          }
+          break;
+        }
+      }
+      
+      totalEffect += effect;
+    }
+    
+    return {
+      freq: point.freq,
+      db: point.db + totalEffect
+    };
+  });
+}
+
+// Calculate residual error between corrected curve and target
+export function calculateResidualError(
+  corrected: FrequencyPoint[],
+  target: FrequencyPoint[]
+): { avgError: number; maxError: number; rmsError: number } {
+  if (corrected.length === 0 || target.length === 0) {
+    return { avgError: 0, maxError: 0, rmsError: 0 };
+  }
+  
+  let totalError = 0;
+  let maxError = 0;
+  let sumSquaredError = 0;
+  let count = 0;
+  
+  for (const correctedPoint of corrected) {
+    // Find closest target point
+    const targetPoint = target.reduce((closest, t) =>
+      Math.abs(t.freq - correctedPoint.freq) < Math.abs(closest.freq - correctedPoint.freq) ? t : closest
+    );
+    
+    if (targetPoint && Math.abs(targetPoint.freq - correctedPoint.freq) / correctedPoint.freq < 0.1) {
+      const error = Math.abs(correctedPoint.db - targetPoint.db);
+      totalError += error;
+      maxError = Math.max(maxError, error);
+      sumSquaredError += error * error;
+      count++;
+    }
+  }
+  
+  return {
+    avgError: count > 0 ? Math.round(totalError / count * 10) / 10 : 0,
+    maxError: Math.round(maxError * 10) / 10,
+    rmsError: count > 0 ? Math.round(Math.sqrt(sumSquaredError / count) * 10) / 10 : 0
+  };
 }
 
 interface ModelCurveData {
@@ -145,6 +235,30 @@ export function useViewerGraph({
       right: processCurve(currentModelCurves.curves.right),
     };
   }, [currentModelCurves, state.channel, processCurve]);
+
+  // Calculate corrected curve when EQ filters exist
+  const correctedCurve = useMemo(() => {
+    if (!currentModelProcessed?.main || !state.eqResult?.filters || state.eqResult.filters.length === 0) {
+      return null;
+    }
+    if (!state.showEQPreview) return null;
+    
+    return applyEQFilters(currentModelProcessed.main, state.eqResult.filters);
+  }, [currentModelProcessed?.main, state.eqResult?.filters, state.showEQPreview]);
+
+  // Calculate residual error
+  const residualError = useMemo(() => {
+    if (!correctedCurve || !targetCurve) {
+      return null;
+    }
+    
+    let targetPoints = targetCurve.curve;
+    if (normalizeFreq) {
+      targetPoints = normalizeCurve(targetPoints, normalizeFreq);
+    }
+    
+    return calculateResidualError(correctedCurve, targetPoints);
+  }, [correctedCurve, targetCurve, normalizeFreq]);
 
   // Process comparison curves
   const comparisonProcessed = useMemo(() => {
@@ -228,6 +342,17 @@ export function useViewerGraph({
       });
     }
 
+    // Corrected curve (EQ preview)
+    if (correctedCurve && state.showEQPreview) {
+      configs.push({
+        id: "corrected",
+        name: "With EQ",
+        color: CORRECTED_COLOR,
+        visible: true,
+        isCorrected: true,
+      });
+    }
+
     // Comparison models
     comparisonProcessed.forEach((model, index) => {
       const colorIndex = (index + 1) % CURVE_COLORS.length;
@@ -276,9 +401,11 @@ export function useViewerGraph({
     currentModelProcessed,
     comparisonProcessed,
     targetCurve,
+    correctedCurve,
     state.mode,
     state.channel,
     state.targetVisible,
+    state.showEQPreview,
     isDeltaMode,
   ]);
 
@@ -324,6 +451,11 @@ export function useViewerGraph({
         dataPoint[currentModel.id] = point.db;
       }
 
+      // Corrected curve
+      if (correctedCurve && state.showEQPreview) {
+        dataPoint["corrected"] = correctedCurve[i]?.db ?? 0;
+      }
+
       // Comparison curves
       comparisonProcessed.forEach((comp) => {
         if (state.mode === "pro" && state.channel === "avg") {
@@ -346,9 +478,11 @@ export function useViewerGraph({
     comparisonProcessed,
     targetCurve,
     targetProcessed,
+    correctedCurve,
     state.mode,
     state.channel,
     state.targetVisible,
+    state.showEQPreview,
     isDeltaMode,
   ]);
 
@@ -394,5 +528,7 @@ export function useViewerGraph({
     yDomain,
     showGhostChannels: state.mode === "pro" && state.channel === "avg" && !isDeltaMode,
     isDeltaMode,
+    correctedCurve,
+    residualError,
   };
 }
