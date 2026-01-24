@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { 
   Share2, Check, Zap, Sparkles, PanelLeftClose, PanelRightClose,
@@ -19,6 +19,35 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useViewerStateV2 } from "@/hooks/useViewerStateV2";
 import { addToRecentModels, type SearchableModel } from "@/hooks/useModelSearch";
 import { cn } from "@/lib/utils";
+import type { FrequencyPoint } from "@/types/audio";
+
+// Generate mock frequency response for EQ processing
+function generateMockCurve(offset = 0): FrequencyPoint[] {
+  const points: FrequencyPoint[] = [];
+  const numPoints = 200;
+  const logMin = Math.log10(20);
+  const logMax = Math.log10(20000);
+  const logStep = (logMax - logMin) / (numPoints - 1);
+
+  for (let i = 0; i < numPoints; i++) {
+    const freq = Math.pow(10, logMin + i * logStep);
+    let db = 0;
+
+    if (freq < 50) db = -4 + (freq / 50) * 4;
+    else if (freq < 200) db = 2 + Math.sin((freq - 50) / 50) * 2;
+    else if (freq < 500) db = 0.5 - ((freq - 200) / 300) * 0.5;
+    else if (freq < 2000) db = 0 + Math.sin(freq / 400) * 0.8;
+    else if (freq < 4000) db = 2 + Math.sin((freq - 2000) / 500) * 2;
+    else if (freq < 8000) db = 1 - ((freq - 4000) / 4000) * 2;
+    else if (freq < 12000) db = -1 + Math.sin((freq - 8000) / 1000) * 1.5;
+    else db = -2 - ((freq - 12000) / 8000) * 4;
+
+    db += offset;
+    points.push({ freq: Math.round(freq), db: Math.round(db * 10) / 10 });
+  }
+
+  return points;
+}
 
 export default function ModelViewer() {
   const { id } = useParams();
@@ -66,11 +95,18 @@ export default function ModelViewer() {
     setDeltaMode,
     setEQGoal,
     setEQResult,
+    setEQConstraints,
     onEQGenerated,
     resetEQ,
     resetView,
     generateShareUrl,
   } = viewerState;
+
+  // Generate mock model curve for EQ processing
+  const modelCurve = useMemo(() => {
+    if (!currentModel) return null;
+    return generateMockCurve(0);
+  }, [currentModel]);
 
   // Handle model selection from search
   const handleModelSelect = useCallback((model: SearchableModel, variantIdx?: number) => {
@@ -224,9 +260,11 @@ export default function ModelViewer() {
                 currentModel={currentModel}
                 state={state}
                 targetCurve={targetCurve}
+                modelCurve={modelCurve}
                 onGoalChange={setEQGoal}
                 onEQGenerated={onEQGenerated}
                 onEQReset={resetEQ}
+                onConstraintsChange={setEQConstraints}
               />
             </aside>
           )}
@@ -297,9 +335,11 @@ export default function ModelViewer() {
                   currentModel={currentModel}
                   state={state}
                   targetCurve={targetCurve}
+                  modelCurve={modelCurve}
                   onGoalChange={setEQGoal}
                   onEQGenerated={onEQGenerated}
                   onEQReset={resetEQ}
+                  onConstraintsChange={setEQConstraints}
                 />
               </div>
             </DrawerContent>

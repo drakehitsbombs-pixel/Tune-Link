@@ -23,10 +23,10 @@ import { useExploreTunes, ExploreTunesFilters, goalLabels } from "@/hooks/useTun
 import { EQGoal } from "@/hooks/useEQGenerator";
 
 const goalOptions: { id: EQGoal; label: string }[] = [
-  { id: "bass", label: "Add warmth" },
+  { id: "warmth", label: "Add warmth" },
   { id: "harsh", label: "Reduce harshness" },
   { id: "vocal", label: "Vocal clarity" },
-  { id: "sibilance", label: "Tame sibilance" },
+  { id: "treble", label: "Soften treble" },
   { id: "target", label: "Match target" },
 ];
 
