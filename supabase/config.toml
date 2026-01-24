@@ -1,1 +1,4 @@
 project_id = "ctbbnfyzbyefhsesyunx"
+
+[functions.sync-squiglink]
+verify_jwt = false

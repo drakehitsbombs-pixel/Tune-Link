@@ -130,6 +130,84 @@ export type Database = {
         }
         Relationships: []
       }
+      headphone_models: {
+        Row: {
+          brand_name: string
+          created_at: string
+          file_refs: string[]
+          full_name: string
+          id: string
+          model_name: string
+          preferred_shop: string | null
+          price: string | null
+          review_link: string | null
+          review_score: string | null
+          shop_link: string | null
+          suffix_labels: string[] | null
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          brand_name: string
+          created_at?: string
+          file_refs?: string[]
+          full_name: string
+          id?: string
+          model_name: string
+          preferred_shop?: string | null
+          price?: string | null
+          review_link?: string | null
+          review_score?: string | null
+          shop_link?: string | null
+          suffix_labels?: string[] | null
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          brand_name?: string
+          created_at?: string
+          file_refs?: string[]
+          full_name?: string
+          id?: string
+          model_name?: string
+          preferred_shop?: string | null
+          price?: string | null
+          review_link?: string | null
+          review_score?: string | null
+          shop_link?: string | null
+          suffix_labels?: string[] | null
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      index_metadata: {
+        Row: {
+          id: string
+          last_synced_at: string | null
+          model_count: number | null
+          sync_error: string | null
+          sync_status: string | null
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          last_synced_at?: string | null
+          model_count?: number | null
+          sync_error?: string | null
+          sync_status?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          last_synced_at?: string | null
+          model_count?: number | null
+          sync_error?: string | null
+          sync_status?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       intake: {
         Row: {
           created_at: string
