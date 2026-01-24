@@ -17,6 +17,7 @@ const CURVE_COLORS = [
 ];
 
 const TARGET_COLOR = "hsl(0, 0%, 60%)";
+const DELTA_COLOR = "hsl(0, 70%, 55%)"; // Red for delta
 
 // Simple smoothing function
 function smoothCurve(points: FrequencyPoint[], level: number): FrequencyPoint[] {
@@ -167,9 +168,37 @@ export function useViewerGraph({
     return downsampleCurve(points, 200);
   }, [targetCurve, normalizeFreq]);
 
+  // Check if delta mode is active
+  const isDeltaMode = state.mode === "pro" && state.deltaMode && comparisonProcessed.length === 1;
+
   // Generate curve configs
   const curveConfigs = useMemo((): CurveConfig[] => {
     const configs: CurveConfig[] = [];
+
+    // Delta mode - show only the difference curve
+    if (isDeltaMode && currentModel && comparisonProcessed[0]) {
+      configs.push({
+        id: "delta",
+        name: `${currentModel.fullName} − ${comparisonProcessed[0].name}`,
+        color: DELTA_COLOR,
+        visible: true,
+        isDelta: true,
+      });
+      
+      // Optionally show target in delta mode
+      if (targetCurve && state.targetVisible) {
+        configs.push({
+          id: `target-${targetCurve.id}`,
+          name: targetCurve.name,
+          color: TARGET_COLOR,
+          visible: true,
+          isTarget: true,
+          isDashed: true,
+        });
+      }
+      
+      return configs;
+    }
 
     // Show ghost L/R channels in Pro mode
     if (state.mode === "pro" && state.channel === "avg" && currentModelProcessed) {
@@ -250,12 +279,33 @@ export function useViewerGraph({
     state.mode,
     state.channel,
     state.targetVisible,
+    isDeltaMode,
   ]);
 
   // Generate graph data points
   const graphData = useMemo((): GraphDataPoint[] => {
     if (!currentModelProcessed || !currentModelProcessed.main.length) {
       return [];
+    }
+
+    // Delta mode - calculate difference between two curves
+    if (isDeltaMode && comparisonProcessed[0]) {
+      return currentModelProcessed.main.map((point, i) => {
+        const compValue = comparisonProcessed[0].main[i]?.db ?? 0;
+        const deltaValue = point.db - compValue;
+        
+        const dataPoint: GraphDataPoint = {
+          freq: point.freq,
+          delta: deltaValue,
+        };
+        
+        // Add target if visible
+        if (targetProcessed && state.targetVisible) {
+          dataPoint[`target-${targetCurve?.id}`] = targetProcessed[i]?.db ?? 0;
+        }
+        
+        return dataPoint;
+      });
     }
 
     return currentModelProcessed.main.map((point, i) => {
@@ -299,6 +349,7 @@ export function useViewerGraph({
     state.mode,
     state.channel,
     state.targetVisible,
+    isDeltaMode,
   ]);
 
   // Calculate Y domain
@@ -328,13 +379,20 @@ export function useViewerGraph({
     const min = Math.floor((minDb - padding) / 5) * 5;
     const max = Math.ceil((maxDb + padding) / 5) * 5;
 
+    // For delta mode, make symmetric around zero
+    if (isDeltaMode) {
+      const absMax = Math.max(Math.abs(min), Math.abs(max));
+      return [-absMax, absMax];
+    }
+
     return [Math.max(-20, min), Math.min(20, max)];
-  }, [graphData]);
+  }, [graphData, isDeltaMode]);
 
   return {
     graphData,
     curveConfigs,
     yDomain,
-    showGhostChannels: state.mode === "pro" && state.channel === "avg",
+    showGhostChannels: state.mode === "pro" && state.channel === "avg" && !isDeltaMode,
+    isDeltaMode,
   };
 }
