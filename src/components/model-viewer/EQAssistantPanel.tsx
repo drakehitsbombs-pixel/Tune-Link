@@ -78,10 +78,10 @@ interface EQAssistantPanelProps {
 
 // Friendly goal labels with technical descriptions
 const goalChips: { id: EQGoal; label: string; technicalLabel: string; description: string }[] = [
-  { id: "bass", label: "Add warmth", technicalLabel: "Low shelf boost", description: "Boost low frequencies for richer bass" },
+  { id: "warmth", label: "Add warmth", technicalLabel: "Low shelf boost", description: "Boost low frequencies for richer bass" },
   { id: "harsh", label: "Reduce harshness", technicalLabel: "2-5kHz cut", description: "Cut fatiguing frequencies for smoother sound" },
   { id: "vocal", label: "Clearer vocals", technicalLabel: "1-3kHz boost", description: "Enhance vocal presence and clarity" },
-  { id: "sibilance", label: "Soften treble", technicalLabel: "6-9kHz cut", description: "Reduce sharp S and T sounds" },
+  { id: "treble", label: "Soften treble", technicalLabel: "6-9kHz cut", description: "Reduce sharp S and T sounds" },
   { id: "target", label: "Match reference", technicalLabel: "Target match", description: "Adjust to match your selected reference curve" },
 ];
 
@@ -150,8 +150,21 @@ export function EQAssistantPanel({
     if (initialConstraints) setConstraints(initialConstraints);
   }, [initialGoal, initialResult, initialConstraints]);
 
+  // Get averaged curve for EQ generation
+  const modelCurve = useMemo(() => {
+    if (!currentModel?.curves) return null;
+    const left = currentModel.curves.left || [];
+    const right = currentModel.curves.right || [];
+    if (left.length === 0) return right;
+    if (right.length === 0) return left;
+    return left.map((point, i) => ({
+      freq: point.freq,
+      db: (point.db + (right[i]?.db ?? point.db)) / 2
+    }));
+  }, [currentModel?.curves]);
+
   const { generateEQ } = useEQGenerator({
-    currentModel,
+    curve: modelCurve,
     target,
     constraints
   });

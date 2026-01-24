@@ -335,10 +335,10 @@ export function useDeleteTune() {
 
 // Goal label mapping
 export const goalLabels: Record<EQGoal, string> = {
-  bass: "Add warmth",
+  warmth: "Add warmth",
   harsh: "Reduce harshness",
   vocal: "Vocal clarity",
-  sibilance: "Tame sibilance",
+  treble: "Soften treble",
   target: "Match target",
 };
 
