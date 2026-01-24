@@ -9,8 +9,9 @@ import { useAuthContext } from "@/contexts/AuthContext";
 import { UsernameSetup } from "@/components/auth/UsernameSetup";
 
 const navLinks = [
-  { to: "/", label: "Home" },
-  { to: "/learn", label: "Learn" },
+  { to: "/viewer", label: "Viewer" },
+  { to: "/explore", label: "Explore" },
+  { to: "/library", label: "Library" },
 ];
 
 export function Layout() {
