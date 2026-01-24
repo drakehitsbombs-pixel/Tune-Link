@@ -45,6 +45,7 @@ export interface CurveConfig {
   isDashed?: boolean;
   isGhost?: boolean;
   isDelta?: boolean;
+  isCorrected?: boolean;
 }
 
 export interface GraphDataPoint {

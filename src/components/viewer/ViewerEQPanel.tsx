@@ -6,14 +6,22 @@ import {
   Loader2, 
   ChevronDown,
   Settings2,
-  CheckCircle2
+  CheckCircle2,
+  Copy,
+  Check,
+  Shield,
+  Eye,
+  EyeOff,
+  AlertTriangle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Tooltip,
   TooltipContent,
@@ -37,17 +45,27 @@ import {
   formatFrequency,
   calculatePreamp 
 } from "@/hooks/useEQGenerator";
+import {
+  ExportFormat,
+  exportFilters,
+  downloadAsFile,
+  getFormatName
+} from "@/lib/exportFormats";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 interface ViewerEQPanelProps {
   currentModel: ViewerModel | null;
   state: ViewerStateV2;
   targetCurve: TargetCurve | null;
   modelCurve: FrequencyPoint[] | null;
+  residualError?: { avgError: number; maxError: number; rmsError: number } | null;
   onGoalChange: (goal: EQGoal | null) => void;
   onEQGenerated: (goal: EQGoal, result: EQResult, constraints: EQConstraints) => void;
   onEQReset: () => void;
   onConstraintsChange: (constraints: EQConstraints) => void;
+  onPreventClippingChange: (prevent: boolean) => void;
+  onShowPreviewChange: (show: boolean) => void;
 }
 
 const goalOptions: Array<{ id: EQGoal; label: string; description: string; icon: string }> = [
@@ -58,21 +76,32 @@ const goalOptions: Array<{ id: EQGoal; label: string; description: string; icon:
   { id: "target", label: "Match Reference", description: "Fit response toward selected target curve", icon: "🎯" },
 ];
 
+const exportFormats: { id: ExportFormat; label: string; description: string }[] = [
+  { id: "eqapo", label: "Equalizer APO / Peace", description: "Windows system-wide EQ" },
+  { id: "wavelet", label: "Wavelet", description: "Android parametric EQ" },
+  { id: "graphic", label: "10-Band Graphic", description: "Universal fallback" },
+];
+
 export function ViewerEQPanel({
   currentModel,
   state,
   targetCurve,
   modelCurve,
+  residualError,
   onGoalChange,
   onEQGenerated,
   onEQReset,
   onConstraintsChange,
+  onPreventClippingChange,
+  onShowPreviewChange,
 }: ViewerEQPanelProps) {
   const [generating, setGenerating] = useState(false);
   const [constraintsOpen, setConstraintsOpen] = useState(false);
+  const [exportFormat, setExportFormat] = useState<ExportFormat>("eqapo");
+  const [copied, setCopied] = useState(false);
   
   const isProMode = state.mode === "pro";
-  const hasResult = state.eqResult !== null;
+  const hasResult = state.eqResult !== null && state.eqResult.filters.length > 0;
   const hasGoal = state.eqGoal !== null;
   const canGenerate = currentModel !== null && hasGoal && modelCurve !== null;
 
@@ -89,6 +118,17 @@ export function ViewerEQPanel({
     return calculatePreamp(state.eqResult.filters);
   }, [state.eqResult?.filters]);
 
+  // Get active preamp (auto if prevent clipping, else manual)
+  const activePreamp = state.preventClipping ? recommendedPreamp : state.preamp;
+
+  // Generate export preview
+  const exportPreview = useMemo(() => {
+    if (!state.eqResult?.filters || state.eqResult.filters.length === 0) {
+      return { formatted: "", filename: "", extension: "" };
+    }
+    return exportFilters(state.eqResult.filters, exportFormat, activePreamp);
+  }, [state.eqResult?.filters, exportFormat, activePreamp]);
+
   const handleGoalSelect = (goal: EQGoal) => {
     if (state.eqGoal === goal) {
       onGoalChange(null);
@@ -101,8 +141,6 @@ export function ViewerEQPanel({
     if (!canGenerate || !state.eqGoal) return;
     
     setGenerating(true);
-    
-    // Small delay for UI feedback
     await new Promise(resolve => setTimeout(resolve, 300));
     
     const result = generateEQ(state.eqGoal);
@@ -121,6 +159,22 @@ export function ViewerEQPanel({
 
   const resetConstraints = () => {
     onConstraintsChange(DEFAULT_CONSTRAINTS);
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(exportPreview.formatted);
+      setCopied(true);
+      toast.success("Copied to clipboard");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Failed to copy");
+    }
+  };
+
+  const handleDownload = () => {
+    downloadAsFile(exportPreview.formatted, exportPreview.filename, exportPreview.extension);
+    toast.success("Downloaded preset file");
   };
 
   return (
@@ -207,7 +261,6 @@ export function ViewerEQPanel({
               </CollapsibleTrigger>
               <CollapsibleContent className="pt-3 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
-                  {/* Max Bands */}
                   <div className="space-y-2">
                     <Label className="text-xs">Max Bands</Label>
                     <div className="flex items-center gap-2">
@@ -225,7 +278,6 @@ export function ViewerEQPanel({
                     </div>
                   </div>
 
-                  {/* Max Gain */}
                   <div className="space-y-2">
                     <Label className="text-xs">Max Gain (dB)</Label>
                     <div className="flex items-center gap-2">
@@ -243,7 +295,6 @@ export function ViewerEQPanel({
                     </div>
                   </div>
 
-                  {/* Q Min */}
                   <div className="space-y-2">
                     <Label className="text-xs">Q Min</Label>
                     <div className="flex items-center gap-2">
@@ -261,7 +312,6 @@ export function ViewerEQPanel({
                     </div>
                   </div>
 
-                  {/* Q Max */}
                   <div className="space-y-2">
                     <Label className="text-xs">Q Max</Label>
                     <div className="flex items-center gap-2">
@@ -349,15 +399,88 @@ export function ViewerEQPanel({
                   </ul>
                 </div>
 
-                {/* Preamp */}
-                <div className="p-3 rounded-lg bg-secondary/40 flex items-center justify-between">
-                  <span className="text-sm">Preamp</span>
-                  <span className={cn(
-                    "font-mono text-sm font-medium",
-                    recommendedPreamp < 0 ? "text-amber-500" : "text-muted-foreground"
-                  )}>
-                    {recommendedPreamp > 0 ? "+" : ""}{recommendedPreamp.toFixed(1)} dB
-                  </span>
+                {/* Residual Error Indicator */}
+                {residualError && targetCurve && (
+                  <div className="p-3 rounded-lg bg-secondary/30 space-y-2">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">Residual Error</span>
+                      <span className={cn(
+                        "font-mono font-medium",
+                        residualError.avgError <= 2 ? "text-green-500" :
+                        residualError.avgError <= 4 ? "text-amber-500" : "text-red-400"
+                      )}>
+                        ±{residualError.avgError} dB avg
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-secondary overflow-hidden">
+                      <div 
+                        className={cn(
+                          "h-full transition-all",
+                          residualError.avgError <= 2 ? "bg-green-500" :
+                          residualError.avgError <= 4 ? "bg-amber-500" : "bg-red-400"
+                        )}
+                        style={{ width: `${Math.max(10, 100 - residualError.avgError * 10)}%` }}
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground/70">
+                      {residualError.avgError <= 2 
+                        ? "Excellent match to target curve" 
+                        : residualError.avgError <= 4 
+                        ? "Good match, minor deviations remain" 
+                        : "Fair match, consider adjusting constraints"}
+                    </p>
+                  </div>
+                )}
+
+                {/* Preview Toggle */}
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm flex items-center gap-2">
+                    {state.showEQPreview ? (
+                      <Eye className="h-4 w-4 text-primary" />
+                    ) : (
+                      <EyeOff className="h-4 w-4 text-muted-foreground" />
+                    )}
+                    Show on graph
+                  </Label>
+                  <Switch
+                    checked={state.showEQPreview}
+                    onCheckedChange={onShowPreviewChange}
+                  />
+                </div>
+
+                {/* Preamp with Clipping Safety */}
+                <div className="p-3 rounded-lg bg-secondary/40 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm flex items-center gap-2">
+                      <Shield className="h-4 w-4 text-primary" />
+                      Preamp
+                    </span>
+                    <span className={cn(
+                      "font-mono text-sm font-medium",
+                      activePreamp < 0 ? "text-amber-500" : "text-muted-foreground"
+                    )}>
+                      {activePreamp > 0 ? "+" : ""}{activePreamp.toFixed(1)} dB
+                    </span>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs text-muted-foreground">
+                      Prevent clipping
+                    </Label>
+                    <Switch
+                      checked={state.preventClipping}
+                      onCheckedChange={onPreventClippingChange}
+                    />
+                  </div>
+                  
+                  {!state.preventClipping && recommendedPreamp < 0 && (
+                    <div className="flex items-start gap-2 text-xs text-amber-500/90">
+                      <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                      <span>
+                        Recommended preamp: {recommendedPreamp.toFixed(1)} dB to prevent clipping
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Filter list */}
@@ -391,25 +514,73 @@ export function ViewerEQPanel({
                   </div>
                 </div>
 
-                {/* Export */}
-                <Button variant="outline" className="w-full" size="sm">
-                  <Download className="h-4 w-4 mr-2" />
-                  Export Preset
-                </Button>
+                <Separator />
+
+                {/* Export Section */}
+                <div className="space-y-3">
+                  <Label className="text-xs text-muted-foreground uppercase tracking-wide block">
+                    Export Preset
+                  </Label>
+                  
+                  {/* Format Tabs */}
+                  <Tabs value={exportFormat} onValueChange={(v) => setExportFormat(v as ExportFormat)}>
+                    <TabsList className="w-full grid grid-cols-3">
+                      {exportFormats.map((format) => (
+                        <TabsTrigger key={format.id} value={format.id} className="text-xs">
+                          {format.id === "eqapo" ? "APO" : format.id === "wavelet" ? "Wavelet" : "10-Band"}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                    
+                    {exportFormats.map((format) => (
+                      <TabsContent key={format.id} value={format.id} className="mt-3">
+                        <p className="text-xs text-muted-foreground mb-2">
+                          {format.description}
+                        </p>
+                      </TabsContent>
+                    ))}
+                  </Tabs>
+                  
+                  {/* Preview Box */}
+                  <ScrollArea className="h-32 w-full rounded-md border border-border bg-background/50">
+                    <pre className="p-3 text-xs font-mono text-muted-foreground whitespace-pre">
+                      {exportPreview.formatted}
+                    </pre>
+                  </ScrollArea>
+                  
+                  {/* Export Actions */}
+                  <div className="flex gap-2">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="flex-1"
+                      onClick={handleCopy}
+                    >
+                      {copied ? (
+                        <>
+                          <Check className="h-4 w-4 mr-2" />
+                          Copied!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-4 w-4 mr-2" />
+                          Copy
+                        </>
+                      )}
+                    </Button>
+                    <Button 
+                      variant="default" 
+                      size="sm" 
+                      className="flex-1"
+                      onClick={handleDownload}
+                    >
+                      <Download className="h-4 w-4 mr-2" />
+                      Download
+                    </Button>
+                  </div>
+                </div>
               </section>
             </>
-          )}
-
-          {/* No filters generated */}
-          {hasResult && state.eqResult && state.eqResult.filters.length === 0 && (
-            <div className="text-center py-4">
-              <p className="text-sm text-muted-foreground">
-                No filters needed for this goal
-              </p>
-              <p className="text-xs text-muted-foreground/70 mt-1">
-                The response already matches well
-              </p>
-            </div>
           )}
         </>
       )}

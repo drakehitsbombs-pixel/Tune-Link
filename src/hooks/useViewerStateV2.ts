@@ -43,6 +43,8 @@ export interface ViewerStateV2 {
   eqResult: EQResult | null;
   eqConstraints: EQConstraints;
   preamp: number;
+  preventClipping: boolean;
+  showEQPreview: boolean;
 }
 
 const DEFAULT_STATE: Omit<ViewerStateV2, "currentModel"> = {
@@ -65,6 +67,8 @@ const DEFAULT_STATE: Omit<ViewerStateV2, "currentModel"> = {
     qMax: 6,
   },
   preamp: 0,
+  preventClipping: true,
+  showEQPreview: true,
 };
 
 interface UseViewerStateV2Options {
@@ -226,6 +230,14 @@ export function useViewerStateV2(options: UseViewerStateV2Options) {
     setState(prev => ({ ...prev, preamp }));
   }, []);
 
+  const setPreventClipping = useCallback((preventClipping: boolean) => {
+    setState(prev => ({ ...prev, preventClipping }));
+  }, []);
+
+  const setShowEQPreview = useCallback((showEQPreview: boolean) => {
+    setState(prev => ({ ...prev, showEQPreview }));
+  }, []);
+
   const onEQGenerated = useCallback((goal: EQGoal, result: EQResult, constraints: EQConstraints) => {
     setState(prev => ({
       ...prev,
@@ -295,6 +307,8 @@ export function useViewerStateV2(options: UseViewerStateV2Options) {
     setEQResult,
     setEQConstraints,
     setPreamp,
+    setPreventClipping,
+    setShowEQPreview,
     onEQGenerated,
     resetEQ,
     resetView,

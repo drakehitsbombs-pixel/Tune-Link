@@ -265,6 +265,8 @@ export default function ModelViewer() {
                 onEQGenerated={onEQGenerated}
                 onEQReset={resetEQ}
                 onConstraintsChange={setEQConstraints}
+                onPreventClippingChange={setPreventClipping}
+                onShowPreviewChange={setShowEQPreview}
               />
             </aside>
           )}
