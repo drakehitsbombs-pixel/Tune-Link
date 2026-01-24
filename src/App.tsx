@@ -6,7 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { Layout } from "@/components/Layout";
 import Home from "@/pages/Home";
-import ModelViewer from "@/pages/ModelViewer";
+import Viewer from "@/pages/Viewer";
 import Auth from "@/pages/Auth";
 import Profile from "@/pages/Profile";
 import Following from "@/pages/Following";
@@ -27,8 +27,8 @@ const App = () => (
           <Routes>
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
-              <Route path="/viewer" element={<ModelViewer />} />
-              <Route path="/viewer/:id" element={<ModelViewer />} />
+              <Route path="/viewer" element={<Viewer />} />
+              <Route path="/viewer/:id" element={<Viewer />} />
               <Route path="/tune/:id" element={<TuneDetail />} />
               <Route path="/explore" element={<Explore />} />
               <Route path="/auth" element={<Auth />} />
