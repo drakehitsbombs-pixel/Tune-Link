@@ -52,6 +52,7 @@ export default function ModelViewer() {
     comparisonModels,
     targetCurve,
     maxComparisons,
+    canShowDelta,
     setMode,
     toggleMode,
     addComparison,
@@ -62,6 +63,7 @@ export default function ModelViewer() {
     setTargetId,
     setTargetVisible,
     setNormalize,
+    setDeltaMode,
     setEQGoal,
     setEQResult,
     onEQGenerated,
@@ -191,6 +193,7 @@ export default function ModelViewer() {
                 comparisonModels={comparisonModels}
                 state={state}
                 maxComparisons={maxComparisons}
+                canShowDelta={canShowDelta}
                 onAddComparison={handleAddComparison}
                 onRemoveComparison={removeComparison}
                 onChannelChange={setChannel}
@@ -199,6 +202,7 @@ export default function ModelViewer() {
                 onTargetChange={setTargetId}
                 onTargetVisibleChange={setTargetVisible}
                 onNormalizeChange={setNormalize}
+                onDeltaModeChange={setDeltaMode}
               />
             </aside>
           )}
@@ -248,6 +252,7 @@ export default function ModelViewer() {
               comparisonModels={comparisonModels}
               state={state}
               maxComparisons={maxComparisons}
+              canShowDelta={canShowDelta}
               onAddComparison={handleAddComparison}
               onRemoveComparison={removeComparison}
               onChannelChange={setChannel}
@@ -256,6 +261,7 @@ export default function ModelViewer() {
               onTargetChange={setTargetId}
               onTargetVisibleChange={setTargetVisible}
               onNormalizeChange={setNormalize}
+              onDeltaModeChange={setDeltaMode}
             />
           </SheetContent>
         </Sheet>

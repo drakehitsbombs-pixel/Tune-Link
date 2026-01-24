@@ -1,9 +1,10 @@
-import { Plus, X, Headphones, Layers } from "lucide-react";
+import { Plus, X, Headphones, Layers, ArrowRightLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -27,6 +28,7 @@ interface ViewerLeftPanelProps {
   comparisonModels: ViewerModel[];
   state: ViewerStateV2;
   maxComparisons: number;
+  canShowDelta: boolean;
   onAddComparison: (model: SearchableModel, variantIdx?: number) => void;
   onRemoveComparison: (modelId: string) => void;
   onChannelChange: (channel: ChannelMode) => void;
@@ -35,6 +37,7 @@ interface ViewerLeftPanelProps {
   onTargetChange: (targetId: string) => void;
   onTargetVisibleChange: (visible: boolean) => void;
   onNormalizeChange: (normalize: NormalizeOption) => void;
+  onDeltaModeChange: (enabled: boolean) => void;
 }
 
 const targetOptions = [
@@ -67,6 +70,7 @@ export function ViewerLeftPanel({
   comparisonModels,
   state,
   maxComparisons,
+  canShowDelta,
   onAddComparison,
   onRemoveComparison,
   onChannelChange,
@@ -75,6 +79,7 @@ export function ViewerLeftPanel({
   onTargetChange,
   onTargetVisibleChange,
   onNormalizeChange,
+  onDeltaModeChange,
 }: ViewerLeftPanelProps) {
   const isProMode = state.mode === "pro";
   const canAddMore = comparisonModels.length < maxComparisons;
@@ -154,6 +159,31 @@ export function ViewerLeftPanel({
           </p>
         )}
       </section>
+
+      {/* Delta Mode - Pro only with exactly 1 comparison */}
+      {isProMode && canShowDelta && (
+        <>
+          <Separator />
+          <section>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <ArrowRightLeft className="h-4 w-4 text-primary" />
+                <Label htmlFor="delta-mode" className="text-sm font-medium cursor-pointer">
+                  Delta (A−B)
+                </Label>
+              </div>
+              <Switch
+                id="delta-mode"
+                checked={state.deltaMode}
+                onCheckedChange={onDeltaModeChange}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground mt-1.5">
+              Show difference between curves
+            </p>
+          </section>
+        </>
+      )}
 
       <Separator />
 

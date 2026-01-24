@@ -38,6 +38,7 @@ export interface ViewerStateV2 {
   targetVisible: boolean;
   normalize: NormalizeOption;
   zoom: ZoomState;
+  deltaMode: boolean;
   eqGoal: EQGoal | null;
   eqResult: EQResult | null;
   eqConstraints: EQConstraints;
@@ -54,6 +55,7 @@ const DEFAULT_STATE: Omit<ViewerStateV2, "currentModel"> = {
   targetVisible: true,
   normalize: "1kHz",
   zoom: { minFreq: 20, maxFreq: 20000 },
+  deltaMode: false,
   eqGoal: null,
   eqResult: null,
   eqConstraints: {
@@ -107,6 +109,9 @@ export function useViewerStateV2(options: UseViewerStateV2Options) {
   const currentModel = state.currentModel;
   const comparisonModels = state.comparisons;
   const maxComparisons = state.mode === "pro" ? 6 : 3;
+  
+  // Delta mode can only be enabled in Pro mode with exactly 1 comparison
+  const canShowDelta = state.mode === "pro" && comparisonModels.length === 1;
   
   const targetCurve = useMemo(() => {
     if (!state.targetVisible || state.targetId === "off") return null;
@@ -195,6 +200,15 @@ export function useViewerStateV2(options: UseViewerStateV2Options) {
     setState(prev => ({ ...prev, zoom }));
   }, []);
 
+  // Delta mode
+  const setDeltaMode = useCallback((deltaMode: boolean) => {
+    setState(prev => ({ ...prev, deltaMode }));
+  }, []);
+
+  const toggleDeltaMode = useCallback(() => {
+    setState(prev => ({ ...prev, deltaMode: !prev.deltaMode }));
+  }, []);
+
   // EQ
   const setEQGoal = useCallback((goal: EQGoal | null) => {
     setState(prev => ({ ...prev, eqGoal: goal }));
@@ -262,6 +276,7 @@ export function useViewerStateV2(options: UseViewerStateV2Options) {
     comparisonModels,
     targetCurve,
     maxComparisons,
+    canShowDelta,
     modelLoading,
     setMode,
     toggleMode,
@@ -274,6 +289,8 @@ export function useViewerStateV2(options: UseViewerStateV2Options) {
     setTargetVisible,
     setNormalize,
     setZoom,
+    setDeltaMode,
+    toggleDeltaMode,
     setEQGoal,
     setEQResult,
     setEQConstraints,
