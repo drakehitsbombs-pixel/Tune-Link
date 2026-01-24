@@ -1,12 +1,12 @@
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { Headphones, Search, Menu } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Headphones, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useState } from "react";
 import { UserMenu } from "@/components/nav/UserMenu";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { UsernameSetup } from "@/components/auth/UsernameSetup";
+import { ModelSearch } from "@/components/search/ModelSearch";
 
 const navLinks = [
   { to: "/viewer", label: "Viewer" },
@@ -40,14 +40,10 @@ export function Layout() {
 
           {/* Center Search (hidden on mobile) */}
           <div className="hidden md:flex flex-1 max-w-md mx-4">
-            <div className="relative w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input 
-                placeholder="Search headphones..." 
-                className="pl-10 bg-secondary/50 border-border"
-                disabled
-              />
-            </div>
+            <ModelSearch 
+              placeholder="Search headphones..." 
+              className="w-full"
+            />
           </div>
 
           {/* Desktop Nav Links + User Menu */}
@@ -75,8 +71,14 @@ export function Layout() {
                   <Menu className="w-5 h-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-64">
-                <nav className="flex flex-col gap-4 mt-8">
+              <SheetContent side="right" className="w-72">
+                <div className="mt-6 mb-6">
+                  <ModelSearch 
+                    placeholder="Search headphones..." 
+                    className="w-full"
+                  />
+                </div>
+                <nav className="flex flex-col gap-4">
                   {navLinks.map((link) => (
                     <Link
                       key={link.to}
