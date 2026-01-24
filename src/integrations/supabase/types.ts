@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      curve_cache: {
+        Row: {
+          channel: string
+          created_at: string
+          curve_data: Json
+          fetched_at: string
+          file_ref: string
+          id: string
+          model_id: string | null
+          source_url: string | null
+        }
+        Insert: {
+          channel?: string
+          created_at?: string
+          curve_data?: Json
+          fetched_at?: string
+          file_ref: string
+          id?: string
+          model_id?: string | null
+          source_url?: string | null
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          curve_data?: Json
+          fetched_at?: string
+          file_ref?: string
+          id?: string
+          model_id?: string | null
+          source_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curve_cache_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "headphone_models"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deliverables: {
         Row: {
           delivered_at: string | null
