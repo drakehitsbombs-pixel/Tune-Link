@@ -208,134 +208,179 @@
 
 /* ============================================
    AMBIENT BACKGROUND SYSTEM
-   Layered background with motion, noise, and grid
+   Water-like flowing gradients with cool colors
    ============================================ */
 
-/* Layer 1: Animated gradient blobs */
+/* Layer 1: Deep base gradient */
 .bg-ambient {
   position: fixed;
   inset: 0;
-  z-index: -30;
+  z-index: -40;
   overflow: hidden;
   pointer-events: none;
+  background: hsl(220 25% 3%);
 }
 
-/* Primary slow-moving gradient blob */
-.bg-ambient::before {
-  content: '';
-  position: absolute;
-  width: 150%;
-  height: 150%;
-  top: -25%;
-  left: -25%;
+/* Layer 2: Primary flowing gradient - slow drift */
+.bg-flow-1 {
+  position: fixed;
+  inset: 0;
+  z-index: -35;
+  pointer-events: none;
   background: 
-    radial-gradient(ellipse 50% 40% at 30% 30%, hsl(38 92% 50% / 0.06) 0%, transparent 60%),
-    radial-gradient(ellipse 45% 50% at 70% 60%, hsl(30 85% 45% / 0.04) 0%, transparent 55%);
-  animation: ambient-drift-primary 45s ease-in-out infinite;
+    radial-gradient(ellipse 80% 50% at 20% 20%, hsl(200 40% 15% / 0.4) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 70% at 80% 80%, hsl(220 35% 12% / 0.35) 0%, transparent 55%);
+  animation: flow-drift-1 50s ease-in-out infinite;
   will-change: transform;
 }
 
-/* Secondary counter-moving blob for depth */
-.bg-ambient::after {
-  content: '';
-  position: absolute;
-  width: 120%;
-  height: 120%;
-  top: -10%;
-  left: -10%;
+/* Layer 3: Secondary gradient - counter movement */
+.bg-flow-2 {
+  position: fixed;
+  inset: 0;
+  z-index: -33;
+  pointer-events: none;
   background: 
-    radial-gradient(ellipse 40% 35% at 65% 25%, hsl(45 90% 55% / 0.035) 0%, transparent 50%),
-    radial-gradient(ellipse 55% 45% at 25% 75%, hsl(35 88% 48% / 0.03) 0%, transparent 55%);
-  animation: ambient-drift-secondary 60s ease-in-out infinite reverse;
+    radial-gradient(ellipse 70% 60% at 70% 30%, hsl(190 35% 18% / 0.3) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 50% at 30% 70%, hsl(230 30% 14% / 0.25) 0%, transparent 55%);
+  animation: flow-drift-2 65s ease-in-out infinite reverse;
   will-change: transform;
 }
 
-@keyframes ambient-drift-primary {
+/* Layer 4: Tertiary accent - subtle shimmer */
+.bg-flow-3 {
+  position: fixed;
+  inset: 0;
+  z-index: -31;
+  pointer-events: none;
+  background: 
+    radial-gradient(ellipse 40% 35% at 50% 50%, hsl(210 40% 20% / 0.15) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 40% at 15% 45%, hsl(195 30% 16% / 0.2) 0%, transparent 50%);
+  animation: flow-drift-3 80s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Flow animations - slow, organic movement */
+@keyframes flow-drift-1 {
   0%, 100% {
     transform: translate(0, 0) scale(1);
   }
-  25% {
-    transform: translate(3%, 2%) scale(1.02);
+  20% {
+    transform: translate(4%, 3%) scale(1.03);
   }
-  50% {
-    transform: translate(-2%, 4%) scale(0.98);
+  40% {
+    transform: translate(-2%, 5%) scale(0.98);
   }
-  75% {
-    transform: translate(-4%, -1%) scale(1.01);
+  60% {
+    transform: translate(-5%, -2%) scale(1.02);
+  }
+  80% {
+    transform: translate(3%, -3%) scale(0.99);
   }
 }
 
-@keyframes ambient-drift-secondary {
+@keyframes flow-drift-2 {
   0%, 100% {
     transform: translate(0, 0) rotate(0deg);
   }
-  33% {
-    transform: translate(-3%, 2%) rotate(1deg);
+  25% {
+    transform: translate(-4%, 3%) rotate(1deg);
   }
-  66% {
-    transform: translate(2%, -3%) rotate(-0.5deg);
+  50% {
+    transform: translate(3%, -4%) rotate(-0.5deg);
+  }
+  75% {
+    transform: translate(2%, 2%) rotate(0.5deg);
   }
 }
 
-/* Layer 2: Noise texture overlay */
+@keyframes flow-drift-3 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.8;
+  }
+  33% {
+    transform: translate(5%, -2%) scale(1.05);
+    opacity: 1;
+  }
+  66% {
+    transform: translate(-3%, 4%) scale(0.95);
+    opacity: 0.7;
+  }
+}
+
+/* Layer 5: Noise texture overlay - subtle grain */
 .bg-noise {
+  position: fixed;
+  inset: 0;
+  z-index: -20;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  animation: noise-shift 12s steps(3) infinite;
+}
+
+@keyframes noise-shift {
+  0%, 100% {
+    transform: translate(0, 0);
+  }
+  33% {
+    transform: translate(-1px, 1px);
+  }
+  66% {
+    transform: translate(1px, -1px);
+  }
+}
+
+/* Layer 6: Grid overlay - faint structure */
+.bg-grid {
   position: fixed;
   inset: 0;
   z-index: -15;
   pointer-events: none;
-  opacity: 0.025;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-  mix-blend-mode: overlay;
+  background-image: 
+    linear-gradient(to right, hsl(210 30% 30% / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(210 30% 30% / 0.04) 1px, transparent 1px);
+  background-size: 80px 80px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 40%, black 0%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 40%, black 0%, transparent 70%);
 }
 
-/* Layer 3: Grid overlay */
-.bg-grid {
+/* Layer 7: Vignette mask - fades edges */
+.bg-vignette {
   position: fixed;
   inset: 0;
   z-index: -10;
   pointer-events: none;
-  background-image: 
-    linear-gradient(to right, hsl(var(--foreground) / 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, hsl(var(--foreground) / 0.03) 1px, transparent 1px);
-  background-size: 60px 60px;
-  mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, black 20%, transparent 70%);
-  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, black 20%, transparent 70%);
+  background: radial-gradient(ellipse 80% 60% at 50% 50%, transparent 20%, hsl(220 25% 3%) 100%);
 }
 
-/* Subtle vignette effect */
-.bg-vignette {
-  position: fixed;
-  inset: 0;
-  z-index: -5;
-  pointer-events: none;
-  background: radial-gradient(ellipse 70% 50% at 50% 50%, transparent 30%, hsl(var(--background)) 100%);
-}
-
-/* Accent glow for hero sections */
+/* Accent glow for hero sections - cool teal */
 .bg-glow-accent {
   position: absolute;
-  width: 600px;
-  height: 400px;
-  top: 10%;
-  left: 10%;
-  background: radial-gradient(ellipse at center, hsl(38 92% 50% / 0.08) 0%, transparent 70%);
-  filter: blur(60px);
+  width: 700px;
+  height: 500px;
+  top: 5%;
+  left: 5%;
+  background: radial-gradient(ellipse at center, hsl(190 50% 25% / 0.12) 0%, transparent 70%);
+  filter: blur(80px);
   pointer-events: none;
-  animation: glow-pulse 8s ease-in-out infinite;
+  animation: glow-pulse-cool 10s ease-in-out infinite;
 }
 
-@keyframes glow-pulse {
+@keyframes glow-pulse-cool {
   0%, 100% {
-    opacity: 0.6;
-    transform: scale(1);
+    opacity: 0.5;
+    transform: scale(1) translate(0, 0);
   }
   50% {
-    opacity: 1;
-    transform: scale(1.1);
+    opacity: 0.8;
+    transform: scale(1.1) translate(2%, 2%);
   }
 }
 
-/* Parallax scroll effect (optional, applied via JS or scroll-driven) */
+/* Parallax scroll effect (optional) */
 .parallax-slow {
   transform: translateZ(0);
   will-change: transform;
@@ -539,16 +584,21 @@
     transition-duration: 0.01ms !important;
   }
 
-  .bg-ambient::before,
-  .bg-ambient::after {
+  .bg-flow-1,
+  .bg-flow-2,
+  .bg-flow-3 {
     animation: none;
-    /* Keep static gradient for visual interest */
+    /* Keep static gradients for visual interest */
     transform: none;
+  }
+
+  .bg-noise {
+    animation: none;
   }
 
   .bg-glow-accent {
     animation: none;
-    opacity: 0.8;
+    opacity: 0.6;
   }
 
   .parallax-slow {
