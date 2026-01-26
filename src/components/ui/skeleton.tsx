@@ -24,13 +24,13 @@ function CatalogCardSkeleton() {
   );
 }
 
-// Skeleton for profile tune grid tile
+// Skeleton for profile tune grid tile (Instagram-style square)
 function TuneGridTileSkeleton() {
   return (
-    <div className="aspect-square bg-secondary/50 rounded-xl overflow-hidden">
-      <div className="h-full flex flex-col justify-end p-3">
-        <Skeleton className="h-3 w-2/3 mb-1" />
-        <Skeleton className="h-4 w-1/2" />
+    <div className="aspect-square bg-card overflow-hidden">
+      <div className="h-full flex flex-col justify-end p-3 bg-gradient-to-t from-black/40 to-transparent">
+        <Skeleton className="h-2.5 w-2/3 mb-1.5 bg-muted/50" />
+        <Skeleton className="h-3.5 w-1/2 bg-muted/50" />
       </div>
     </div>
   );
@@ -48,27 +48,30 @@ function GraphSkeleton({ className }: { className?: string }) {
   );
 }
 
-// Skeleton for profile header
+// Skeleton for profile header (Instagram-style)
 function ProfileHeaderSkeleton() {
   return (
-    <div className="py-8 md:py-12">
-      <div className="flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-10">
+    <div className="py-10 md:py-14 border-b border-border/30">
+      <div className="flex flex-col sm:flex-row items-center sm:items-start gap-8">
         {/* Avatar */}
-        <Skeleton className="w-24 h-24 md:w-36 md:h-36 rounded-full" />
+        <Skeleton className="w-20 h-20 sm:w-28 sm:h-28 md:w-36 md:h-36 rounded-full" />
         
         {/* Info */}
-        <div className="flex-1 text-center md:text-left space-y-4">
-          <div className="flex flex-col md:flex-row items-center gap-3 md:gap-4">
-            <Skeleton className="h-7 w-40" />
-            <Skeleton className="h-9 w-28 rounded-xl" />
+        <div className="flex-1 text-center sm:text-left space-y-5">
+          <div className="flex flex-col sm:flex-row items-center gap-4">
+            <Skeleton className="h-7 w-36" />
+            <div className="flex gap-2">
+              <Skeleton className="h-8 w-24 rounded-lg" />
+              <Skeleton className="h-8 w-8 rounded-lg" />
+            </div>
           </div>
-          <Skeleton className="h-4 w-24 mx-auto md:mx-0" />
-          <div className="flex justify-center md:justify-start gap-6">
-            <Skeleton className="h-4 w-16" />
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-4 w-20" />
+          <Skeleton className="h-4 w-20 mx-auto sm:mx-0" />
+          <div className="flex justify-center sm:justify-start gap-8">
+            <Skeleton className="h-5 w-14" />
+            <Skeleton className="h-5 w-20" />
+            <Skeleton className="h-5 w-20" />
           </div>
-          <Skeleton className="h-12 w-64 mx-auto md:mx-0" />
+          <Skeleton className="h-10 w-48 mx-auto sm:mx-0" />
         </div>
       </div>
     </div>

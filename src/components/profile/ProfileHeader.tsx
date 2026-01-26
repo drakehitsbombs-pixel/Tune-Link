@@ -1,7 +1,6 @@
-import { Link } from 'react-router-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { UserPlus, UserMinus, Share2, Settings, Loader2, Check } from 'lucide-react';
+import { UserPlus, UserMinus, Share2, Loader2, Check } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -48,34 +47,43 @@ export function ProfileHeader({
   };
 
   return (
-    <header className="py-8 md:py-12">
-      <div className="flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-10">
-        {/* Avatar */}
-        <Avatar className="w-24 h-24 md:w-36 md:h-36 ring-2 ring-border ring-offset-2 ring-offset-background">
-          <AvatarImage src={profile.avatar_url || undefined} alt={displayName} />
-          <AvatarFallback className="text-2xl md:text-4xl font-display bg-secondary text-secondary-foreground">
-            {initials}
-          </AvatarFallback>
-        </Avatar>
+    <header className="py-10 md:py-14 border-b border-border/30">
+      <div className="flex flex-col sm:flex-row items-center sm:items-start gap-8">
+        {/* Avatar - Instagram style with gradient ring */}
+        <div className="relative">
+          <div className="absolute -inset-1 bg-gradient-to-tr from-primary/50 via-primary/20 to-transparent rounded-full opacity-60" />
+          <Avatar className="relative w-20 h-20 sm:w-28 sm:h-28 md:w-36 md:h-36 ring-4 ring-background">
+            <AvatarImage src={profile.avatar_url || undefined} alt={displayName} />
+            <AvatarFallback className="text-xl sm:text-3xl md:text-4xl font-display bg-secondary text-muted-foreground">
+              {initials}
+            </AvatarFallback>
+          </Avatar>
+        </div>
 
         {/* Info */}
-        <div className="flex-1 text-center md:text-left space-y-4">
-          {/* Username row */}
-          <div className="flex flex-col md:flex-row items-center gap-3 md:gap-4">
-            <h1 className="text-xl md:text-2xl font-display font-semibold tracking-tight">
-              {displayName}
-            </h1>
+        <div className="flex-1 text-center sm:text-left space-y-5">
+          {/* Username row with actions */}
+          <div className="flex flex-col sm:flex-row items-center gap-4">
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl md:text-2xl font-display font-semibold tracking-tight">
+                {displayName}
+              </h1>
+            </div>
             
             <div className="flex items-center gap-2">
               {isOwnProfile ? (
                 <>
-                  <Button variant="secondary" size="sm" className="rounded-xl">
-                    <Settings className="w-4 h-4 mr-2" />
+                  <Button variant="outline" size="sm">
                     Edit Profile
                   </Button>
-                  <Button variant="ghost" size="icon" className="rounded-xl" onClick={handleShare}>
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    onClick={handleShare}
+                    className="h-8 w-8"
+                  >
                     {shareCopied ? (
-                      <Check className="w-4 h-4 text-green-500" />
+                      <Check className="w-4 h-4 text-success" />
                     ) : (
                       <Share2 className="w-4 h-4" />
                     )}
@@ -84,29 +92,34 @@ export function ProfileHeader({
               ) : (
                 <>
                   <Button
-                    variant={isFollowing ? 'secondary' : 'default'}
+                    variant={isFollowing ? 'outline' : 'default'}
                     size="sm"
-                    className="rounded-xl min-w-[100px]"
                     onClick={onFollow}
                     disabled={followLoading}
+                    className="min-w-[90px]"
                   >
                     {followLoading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : isFollowing ? (
                       <>
-                        <UserMinus className="w-4 h-4 mr-2" />
+                        <UserMinus className="w-3.5 h-3.5 mr-1.5" />
                         Following
                       </>
                     ) : (
                       <>
-                        <UserPlus className="w-4 h-4 mr-2" />
+                        <UserPlus className="w-3.5 h-3.5 mr-1.5" />
                         Follow
                       </>
                     )}
                   </Button>
-                  <Button variant="ghost" size="icon" className="rounded-xl" onClick={handleShare}>
+                  <Button 
+                    variant="ghost" 
+                    size="icon"
+                    onClick={handleShare}
+                    className="h-8 w-8"
+                  >
                     {shareCopied ? (
-                      <Check className="w-4 h-4 text-green-500" />
+                      <Check className="w-4 h-4 text-success" />
                     ) : (
                       <Share2 className="w-4 h-4" />
                     )}
@@ -116,34 +129,30 @@ export function ProfileHeader({
             </div>
           </div>
 
-          {/* Username handle */}
+          {/* Handle */}
           <p className="text-muted-foreground text-sm">@{profile.username}</p>
 
-          {/* Stats row */}
-          <div className="flex justify-center md:justify-start gap-6 text-sm">
-            <div className="text-center md:text-left">
-              <span className="font-semibold text-foreground">{tuneCount}</span>
-              <span className="text-muted-foreground ml-1">tunes</span>
+          {/* Stats row - Instagram style */}
+          <div className="flex justify-center sm:justify-start gap-8">
+            <div className="text-center sm:text-left">
+              <span className="font-semibold text-foreground text-lg">{tuneCount}</span>
+              <span className="text-muted-foreground text-sm ml-1.5">tunes</span>
             </div>
-            <Link
-              to={`/u/${profile.username}/followers`}
-              className="text-center md:text-left hover:text-foreground transition-colors"
-            >
-              <span className="font-semibold text-foreground">{profile.follower_count}</span>
-              <span className="text-muted-foreground ml-1">followers</span>
-            </Link>
-            <Link
-              to={`/u/${profile.username}/following`}
-              className="text-center md:text-left hover:text-foreground transition-colors"
-            >
-              <span className="font-semibold text-foreground">{profile.following_count}</span>
-              <span className="text-muted-foreground ml-1">following</span>
-            </Link>
+            <div className="text-center sm:text-left">
+              <span className="font-semibold text-foreground text-lg">{profile.follower_count}</span>
+              <span className="text-muted-foreground text-sm ml-1.5">followers</span>
+            </div>
+            <div className="text-center sm:text-left">
+              <span className="font-semibold text-foreground text-lg">{profile.following_count}</span>
+              <span className="text-muted-foreground text-sm ml-1.5">following</span>
+            </div>
           </div>
 
           {/* Bio */}
           {profile.bio && (
-            <p className="text-sm max-w-md leading-relaxed">{profile.bio}</p>
+            <p className="text-sm text-foreground max-w-md leading-relaxed">
+              {profile.bio}
+            </p>
           )}
         </div>
       </div>

@@ -2,7 +2,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TuneGridTile } from './TuneGridTile';
 import { TuneGridTileSkeleton } from '@/components/ui/skeleton';
 import { Tune } from '@/hooks/useTunes';
-import { Music2, Bookmark, Heart } from 'lucide-react';
+import { Grid3X3, Bookmark, Heart } from 'lucide-react';
 
 interface ProfileTabsProps {
   tunes: Tune[];
@@ -14,46 +14,46 @@ interface ProfileTabsProps {
 export function ProfileTabs({ tunes, tunesLoading, isOwner, username }: ProfileTabsProps) {
   return (
     <Tabs defaultValue="tunes" className="w-full">
-      <TabsList className="w-full justify-center bg-transparent border-b border-border rounded-none h-auto p-0 gap-8">
+      <TabsList className="w-full justify-center bg-transparent border-t border-border/50 rounded-none h-auto p-0 gap-12">
         <TabsTrigger
           value="tunes"
-          className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-1 py-3 gap-2 uppercase text-xs tracking-widest font-medium"
+          className="rounded-none border-t-2 -mt-[1px] border-transparent data-[state=active]:border-foreground data-[state=active]:bg-transparent px-0 py-4 gap-2 text-xs tracking-widest font-medium uppercase text-muted-foreground data-[state=active]:text-foreground"
         >
-          <Music2 className="w-3.5 h-3.5" />
+          <Grid3X3 className="w-3 h-3" />
           Tunes
         </TabsTrigger>
         <TabsTrigger
           value="saved"
-          className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-1 py-3 gap-2 uppercase text-xs tracking-widest font-medium"
+          className="rounded-none border-t-2 -mt-[1px] border-transparent data-[state=active]:border-foreground data-[state=active]:bg-transparent px-0 py-4 gap-2 text-xs tracking-widest font-medium uppercase text-muted-foreground data-[state=active]:text-foreground"
         >
-          <Bookmark className="w-3.5 h-3.5" />
+          <Bookmark className="w-3 h-3" />
           Saved
         </TabsTrigger>
         <TabsTrigger
           value="liked"
-          className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-1 py-3 gap-2 uppercase text-xs tracking-widest font-medium"
+          className="rounded-none border-t-2 -mt-[1px] border-transparent data-[state=active]:border-foreground data-[state=active]:bg-transparent px-0 py-4 gap-2 text-xs tracking-widest font-medium uppercase text-muted-foreground data-[state=active]:text-foreground"
         >
-          <Heart className="w-3.5 h-3.5" />
+          <Heart className="w-3 h-3" />
           Liked
         </TabsTrigger>
       </TabsList>
 
-      <TabsContent value="tunes" className="mt-6">
+      <TabsContent value="tunes" className="mt-0">
         {tunesLoading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 sm:gap-2">
-            {Array.from({ length: 6 }).map((_, i) => (
+          <div className="grid grid-cols-3 gap-0.5">
+            {Array.from({ length: 9 }).map((_, i) => (
               <TuneGridTileSkeleton key={i} />
             ))}
           </div>
         ) : tunes.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 sm:gap-2">
+          <div className="grid grid-cols-3 gap-0.5">
             {tunes.map((tune) => (
               <TuneGridTile key={tune.id} tune={tune} isOwner={isOwner} />
             ))}
           </div>
         ) : (
           <EmptyState
-            icon={<Music2 className="w-12 h-12" />}
+            icon={<Grid3X3 className="w-10 h-10" />}
             title="No tunes yet"
             description={
               isOwner
@@ -64,9 +64,9 @@ export function ProfileTabs({ tunes, tunesLoading, isOwner, username }: ProfileT
         )}
       </TabsContent>
 
-      <TabsContent value="saved" className="mt-6">
+      <TabsContent value="saved" className="mt-0">
         <EmptyState
-          icon={<Bookmark className="w-12 h-12" />}
+          icon={<Bookmark className="w-10 h-10" />}
           title="No saved tunes"
           description={
             isOwner
@@ -76,9 +76,9 @@ export function ProfileTabs({ tunes, tunesLoading, isOwner, username }: ProfileT
         />
       </TabsContent>
 
-      <TabsContent value="liked" className="mt-6">
+      <TabsContent value="liked" className="mt-0">
         <EmptyState
-          icon={<Heart className="w-12 h-12" />}
+          icon={<Heart className="w-10 h-10" />}
           title="No liked tunes"
           description={
             isOwner
@@ -91,7 +91,6 @@ export function ProfileTabs({ tunes, tunesLoading, isOwner, username }: ProfileT
   );
 }
 
-// Extracted as a separate named function (not exported as component, just inline JSX)
 function EmptyState({
   icon,
   title,
@@ -102,10 +101,10 @@ function EmptyState({
   description: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center min-h-[200px]">
-      <div className="text-muted-foreground/30 mb-4">{icon}</div>
-      <h3 className="font-display font-semibold mb-2">{title}</h3>
-      <p className="text-sm text-muted-foreground max-w-xs">{description}</p>
+    <div className="flex flex-col items-center justify-center py-20 text-center">
+      <div className="text-muted-foreground/20 mb-4">{icon}</div>
+      <h3 className="font-medium text-sm mb-1">{title}</h3>
+      <p className="text-xs text-muted-foreground max-w-[200px]">{description}</p>
     </div>
   );
 }

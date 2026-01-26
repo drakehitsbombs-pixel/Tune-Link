@@ -53,7 +53,7 @@ export default function Profile() {
   // Loading state with skeleton
   if (loading) {
     return (
-      <div className="container max-w-4xl">
+      <div className="container-wide">
         <ProfileHeaderSkeleton />
       </div>
     );
@@ -61,7 +61,7 @@ export default function Profile() {
 
   if (error || !profile) {
     return (
-      <div className="container max-w-2xl py-20 text-center">
+      <div className="container-tight py-20 text-center">
         <h1 className="text-2xl font-display font-bold mb-4">User not found</h1>
         <p className="text-muted-foreground mb-6">
           The user @{username} doesn't exist or their profile is private.
@@ -74,7 +74,7 @@ export default function Profile() {
   }
 
   return (
-    <div className="container max-w-4xl">
+    <div className="container-wide max-w-3xl">
       <ProfileHeader
         profile={profile}
         tuneCount={visibleTunes.length}
