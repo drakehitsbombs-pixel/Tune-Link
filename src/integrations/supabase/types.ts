@@ -184,6 +184,7 @@ export type Database = {
           review_link: string | null
           review_score: string | null
           shop_link: string | null
+          source: string | null
           suffix_labels: string[] | null
           type: string
           updated_at: string
@@ -200,6 +201,7 @@ export type Database = {
           review_link?: string | null
           review_score?: string | null
           shop_link?: string | null
+          source?: string | null
           suffix_labels?: string[] | null
           type?: string
           updated_at?: string
@@ -216,6 +218,7 @@ export type Database = {
           review_link?: string | null
           review_score?: string | null
           shop_link?: string | null
+          source?: string | null
           suffix_labels?: string[] | null
           type?: string
           updated_at?: string

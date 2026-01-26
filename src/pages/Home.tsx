@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Search, Zap, Target, Download, Headphones, Sparkles, Ear } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { ModelSearch } from "@/components/search/ModelSearch";
 import { useHeadphoneModels } from "@/hooks/useHeadphoneModels";
 
@@ -118,9 +119,16 @@ export default function Home() {
       {/* Popular Models */}
       <section className="py-14">
         <div className="container-wide">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-center mb-10">
-            Popular models
-          </h2>
+          <div className="flex items-center justify-between mb-10">
+            <h2 className="font-display text-2xl md:text-3xl font-bold">
+              Popular models
+            </h2>
+            <Link to="/catalog">
+              <Button variant="ghost" size="sm">
+                View all models →
+              </Button>
+            </Link>
+          </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
             {modelsLoading ? (
               // Loading skeletons
