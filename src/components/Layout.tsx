@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { Headphones, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useState } from "react";
@@ -7,12 +7,12 @@ import { UserMenu } from "@/components/nav/UserMenu";
 import { ThemeToggle } from "@/components/nav/ThemeToggle";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { UsernameSetup } from "@/components/auth/UsernameSetup";
-import { ModelSearch } from "@/components/search/ModelSearch";
 import { PerformanceMetricsPanel } from "@/components/dev/PerformanceMetrics";
 
 const navLinks = [
-  { to: "/viewer", label: "Viewer" },
+  { to: "/catalog", label: "Catalog" },
   { to: "/explore", label: "Explore" },
+  { to: "/viewer", label: "Viewer" },
   { to: "/library", label: "Library" },
 ];
 
@@ -25,30 +25,26 @@ export function Layout() {
     return <UsernameSetup />;
   }
 
+  const isHome = location.pathname === "/";
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Dev-only panels */}
       <PerformanceMetricsPanel />
       
-      {/* Navigation */}
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/40">
-        <div className="container-full py-3 flex items-center justify-between gap-8">
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 text-foreground hover:text-primary transition-colors shrink-0">
-            <Headphones className="w-5 h-5 text-primary" />
-            <span className="font-display font-semibold text-base tracking-tight">TuneLink</span>
+      {/* Navigation - Clean, minimal header */}
+      <header className={`fixed top-0 left-0 right-0 z-50 ${isHome ? 'bg-card/95' : 'bg-background/95'} backdrop-blur-sm`}>
+        <nav className="flex items-center justify-between px-6 sm:px-8 py-4">
+          {/* Logo - Left */}
+          <Link 
+            to="/" 
+            className="text-sm font-semibold text-foreground hover:text-primary transition-colors"
+          >
+            TuneLink
           </Link>
 
-          {/* Center Search */}
-          <div className="hidden md:flex flex-1 max-w-md">
-            <ModelSearch 
-              placeholder="Search headphones..." 
-              className="w-full"
-            />
-          </div>
-
-          {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-4">
+          {/* Desktop Nav - Spread across */}
+          <div className="hidden md:flex items-center gap-8">
             {navLinks.map((link) => (
               <Link
                 key={link.to}
@@ -62,36 +58,35 @@ export function Layout() {
                 {link.label}
               </Link>
             ))}
+          </div>
+
+          {/* Right side - Theme + User */}
+          <div className="hidden md:flex items-center gap-4">
             <ThemeToggle />
             <UserMenu />
-          </nav>
+          </div>
 
           {/* Mobile Menu */}
           <div className="flex items-center gap-2 md:hidden">
+            <ThemeToggle />
             <UserMenu />
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon">
-                  <Menu className="w-5 h-5" />
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                  <Menu className="w-4 h-4" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-80 bg-background border-l border-border/50">
-                <div className="mt-6 mb-6">
-                  <ModelSearch 
-                    placeholder="Search headphones..." 
-                    className="w-full"
-                  />
-                </div>
-                <nav className="flex flex-col gap-1">
+              <SheetContent side="right" className="w-72 bg-background border-l border-border/50 p-6">
+                <nav className="flex flex-col gap-1 mt-8">
                   {navLinks.map((link) => (
                     <Link
                       key={link.to}
                       to={link.to}
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`text-base py-3 px-4 rounded-lg transition-colors ${
+                      className={`text-sm py-3 transition-colors ${
                         location.pathname === link.to 
-                          ? "bg-secondary text-foreground font-medium" 
-                          : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+                          ? "text-foreground font-medium" 
+                          : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       {link.label}
@@ -101,11 +96,11 @@ export function Layout() {
               </SheetContent>
             </Sheet>
           </div>
-        </div>
+        </nav>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1">
+      <main className="flex-1 pt-[56px]">
         <Outlet />
       </main>
     </div>

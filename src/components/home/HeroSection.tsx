@@ -1,47 +1,25 @@
-import { Button } from "@/components/ui/button";
-import { Headphones, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export function HeroSection() {
   return (
-    <section className="relative min-h-[85vh] flex items-center justify-center">
-      {/* Subtle gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-b from-background via-background to-card/30" />
-      
-      <div className="container-tight relative z-10 text-center py-24 sm:py-32">
-        {/* Badge */}
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary mb-10 animate-fade-in">
-          <Headphones className="w-4 h-4" />
-          <span className="text-sm font-medium">Custom EQ for your exact gear</span>
-        </div>
-        
-        {/* Heading */}
-        <h1 className="mb-6 animate-fade-in" style={{ animationDelay: '0.1s' }}>
-          Make your IEMs sound{' '}
-          <span className="text-gradient">exactly how you want.</span>
+    <section className="relative min-h-[calc(100vh-80px)] flex flex-col bg-card">
+      {/* Main content - centered large typography */}
+      <div className="flex-1 flex items-center justify-center px-8">
+        <h1 className="text-[12vw] sm:text-[10vw] lg:text-[8vw] font-bold tracking-tighter text-muted-foreground/30 leading-none select-none">
+          TUNE<span className="text-foreground/20">LINK</span>
         </h1>
-        
-        {/* Subheading */}
-        <p className="text-lg sm:text-xl text-muted-foreground max-w-xl mx-auto mb-12 leading-relaxed animate-fade-in" style={{ animationDelay: '0.2s' }}>
-          Plug-and-play EQ preset built for your gear and your taste. One revision included.
-        </p>
-        
-        {/* CTAs */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in" style={{ animationDelay: '0.3s' }}>
-          <Button variant="hero" size="xl" asChild>
-            <Link to="/free-taste-test" className="gap-2">
-              Try it free
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </Button>
-          <Button variant="heroOutline" size="xl" asChild>
-            <Link to="/checkout">Get my preset</Link>
-          </Button>
+      </div>
+      
+      {/* Bottom scroll indicator bar */}
+      <div className="bg-primary overflow-hidden">
+        <div className="flex animate-marquee whitespace-nowrap py-2.5">
+          {[...Array(12)].map((_, i) => (
+            <span key={i} className="mx-6 text-xs font-medium text-primary-foreground flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground/60" />
+              scroll down
+            </span>
+          ))}
         </div>
-        
-        <p className="text-sm text-muted-foreground mt-6 animate-fade-in" style={{ animationDelay: '0.4s' }}>
-          No payment required for free taste test
-        </p>
       </div>
     </section>
   );

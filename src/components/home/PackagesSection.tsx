@@ -1,92 +1,83 @@
-import { Check, Sparkles } from "lucide-react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { PACKAGES, ADDON_TASTE } from "@/lib/constants";
 
 export function PackagesSection() {
   return (
-    <section id="packages" className="section">
-      <div className="container-wide">
-        <div className="text-center mb-16">
-          <h2 className="mb-4">Choose your package</h2>
-          <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-            All packages include one revision to make sure you're happy.
-          </p>
-        </div>
+    <section className="py-24 sm:py-32 bg-background">
+      <div className="max-w-4xl mx-auto px-8">
+        <h2 className="text-sm font-medium text-muted-foreground mb-16 uppercase tracking-wider">
+          Packages
+        </h2>
         
-        <div className="grid md:grid-cols-3 gap-6 lg:gap-8 max-w-5xl mx-auto">
+        <div className="space-y-8">
           {/* EQ Tune-Up */}
-          <div className="surface p-8 flex flex-col">
-            <h3 className="mb-3">{PACKAGES.tuneup.name}</h3>
-            <div className="flex items-baseline gap-1 mb-8">
-              <span className="text-4xl font-display font-bold text-gradient">
-                ${PACKAGES.tuneup.price}
-              </span>
+          <div className="p-6 sm:p-8 border border-border rounded-lg">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h3 className="text-lg font-semibold text-foreground">{PACKAGES.tuneup.name}</h3>
+                <p className="text-sm text-muted-foreground mt-1">Basic preset tailored to your setup</p>
+              </div>
+              <span className="text-2xl font-bold text-foreground">${PACKAGES.tuneup.price}</span>
             </div>
-            <ul className="space-y-4 mb-8 flex-1">
+            <ul className="grid sm:grid-cols-2 gap-2 mb-6">
               {PACKAGES.tuneup.features.map((feature, i) => (
-                <li key={i} className="flex items-start gap-3 text-sm">
-                  <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                  <span className="text-muted-foreground">{feature}</span>
+                <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Check className="w-4 h-4 text-primary shrink-0" />
+                  {feature}
                 </li>
               ))}
             </ul>
-            <Button variant="outline" className="w-full" asChild>
+            <Button variant="outline" size="sm" asChild>
               <Link to="/checkout?package=tuneup">Select</Link>
             </Button>
           </div>
           
-          {/* Taste Discovery Pack */}
-          <div className="surface p-8 flex flex-col relative">
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-full">
-              Add-on
-            </div>
-            <h3 className="mb-3 flex items-center gap-2">
-              {ADDON_TASTE.name}
-              <Sparkles className="w-4 h-4 text-primary" />
-            </h3>
-            <div className="flex items-baseline gap-1 mb-8">
-              <span className="text-4xl font-display font-bold text-gradient">
-                +${ADDON_TASTE.price}
-              </span>
-            </div>
-            <ul className="space-y-4 mb-8 flex-1">
-              {ADDON_TASTE.features.map((feature, i) => (
-                <li key={i} className="flex items-start gap-3 text-sm">
-                  <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                  <span className="text-muted-foreground">{feature}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs text-muted-foreground text-center">
-              Add this to any package at checkout
-            </p>
-          </div>
-          
           {/* Full Session */}
-          <div className="surface p-8 flex flex-col glow-primary">
-            <div className="flex items-center justify-between mb-3">
-              <h3>{PACKAGES.fullsession.name}</h3>
-              <span className="text-xs px-3 py-1 bg-primary/15 text-primary rounded-full font-medium">
-                Best value
-              </span>
+          <div className="p-6 sm:p-8 border-2 border-primary rounded-lg bg-primary/5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div className="flex items-center gap-3">
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground">{PACKAGES.fullsession.name}</h3>
+                  <p className="text-sm text-muted-foreground mt-1">Complete tuning experience</p>
+                </div>
+                <span className="text-xs px-2 py-1 bg-primary text-primary-foreground rounded font-medium">
+                  Popular
+                </span>
+              </div>
+              <span className="text-2xl font-bold text-foreground">${PACKAGES.fullsession.price}</span>
             </div>
-            <div className="flex items-baseline gap-1 mb-8">
-              <span className="text-4xl font-display font-bold text-gradient">
-                ${PACKAGES.fullsession.price}
-              </span>
-            </div>
-            <ul className="space-y-4 mb-8 flex-1">
+            <ul className="grid sm:grid-cols-2 gap-2 mb-6">
               {PACKAGES.fullsession.features.map((feature, i) => (
-                <li key={i} className="flex items-start gap-3 text-sm">
-                  <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                  <span className="text-muted-foreground">{feature}</span>
+                <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Check className="w-4 h-4 text-primary shrink-0" />
+                  {feature}
                 </li>
               ))}
             </ul>
-            <Button className="w-full" asChild>
+            <Button size="sm" asChild>
               <Link to="/checkout?package=fullsession">Select</Link>
             </Button>
+          </div>
+          
+          {/* Taste Discovery Add-on */}
+          <div className="p-6 sm:p-8 border border-border rounded-lg border-dashed">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h3 className="text-lg font-semibold text-foreground">{ADDON_TASTE.name}</h3>
+                <p className="text-sm text-muted-foreground mt-1">Add to any package</p>
+              </div>
+              <span className="text-2xl font-bold text-foreground">+${ADDON_TASTE.price}</span>
+            </div>
+            <ul className="grid sm:grid-cols-2 gap-2">
+              {ADDON_TASTE.features.map((feature, i) => (
+                <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Check className="w-4 h-4 text-primary shrink-0" />
+                  {feature}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </div>
