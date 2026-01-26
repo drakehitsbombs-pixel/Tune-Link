@@ -12,8 +12,10 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
   const [isVisible, setIsVisible] = useState(true);
   const barPhases = useRef<number[]>([]);
   const barSpeeds = useRef<number[]>([]);
-  const mousePos = useRef<{ x: number; y: number } | null>(null);
+  const mousePos = useRef<number | null>(null);
   const smoothMouseX = useRef<number | null>(null);
+  const dimensionsRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 });
+  const lastMouseUpdate = useRef<number>(0);
 
   // Handle visibility change to pause animation when tab is hidden
   useEffect(() => {
@@ -28,28 +30,31 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
   const initializeBars = useCallback((count: number) => {
     // Initialize phases and speeds for smooth, varied animation
     barPhases.current = Array.from({ length: count }, () => Math.random() * Math.PI * 2);
-    barSpeeds.current = Array.from({ length: count }, () => 0.8 + Math.random() * 0.6); // 0.8-1.4x speed variation
+    barSpeeds.current = Array.from({ length: count }, () => 0.8 + Math.random() * 0.6);
   }, []);
 
-  // Mouse tracking
+  // Throttled mouse tracking - only update every 50ms
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || prefersReducedMotion) return;
 
     const handleMouseMove = (e: MouseEvent) => {
+      const now = performance.now();
+      // Throttle to 20 updates per second max
+      if (now - lastMouseUpdate.current < 50) return;
+      lastMouseUpdate.current = now;
+      
       const rect = canvas.getBoundingClientRect();
-      mousePos.current = {
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top
-      };
+      mousePos.current = e.clientX - rect.left;
     };
 
     const handleMouseLeave = () => {
       mousePos.current = null;
     };
 
-    canvas.addEventListener("mousemove", handleMouseMove);
-    canvas.addEventListener("mouseleave", handleMouseLeave);
+    // Use passive event listeners for better scroll performance
+    canvas.addEventListener("mousemove", handleMouseMove, { passive: true });
+    canvas.addEventListener("mouseleave", handleMouseLeave, { passive: true });
 
     return () => {
       canvas.removeEventListener("mousemove", handleMouseMove);
@@ -61,27 +66,32 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
     const canvas = canvasRef.current;
     if (!canvas || prefersReducedMotion) return;
 
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) return;
 
     let lastTime = 0;
-    const targetFPS = 30;
+    // Reduced to 20 FPS for better performance
+    const targetFPS = 20;
     const frameInterval = 1000 / targetFPS;
 
     const resizeCanvas = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2); // Cap DPR for performance
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5); // Cap DPR more aggressively
       const rect = canvas.getBoundingClientRect();
+      
+      // Cache dimensions to avoid getBoundingClientRect in animation loop
+      dimensionsRef.current = { width: rect.width, height: rect.height };
+      
       canvas.width = rect.width * dpr;
       canvas.height = rect.height * dpr;
       ctx.scale(dpr, dpr);
       
-      // Calculate bar count: 80-140 based on width
+      // Calculate bar count: 60-100 based on width (reduced from 80-140)
       const barWidth = 2;
-      const barGap = 3;
+      const barGap = 4; // Increased gap to reduce bar count
       const paddingX = 16;
       const availableWidth = rect.width - (paddingX * 2);
       const maxBars = Math.floor(availableWidth / (barWidth + barGap));
-      const barCount = Math.max(80, Math.min(140, maxBars));
+      const barCount = Math.max(60, Math.min(100, maxBars));
       
       if (barPhases.current.length !== barCount) {
         initializeBars(barCount);
@@ -89,7 +99,14 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
     };
 
     resizeCanvas();
-    window.addEventListener("resize", resizeCanvas);
+    
+    // Debounce resize handler
+    let resizeTimeout: number;
+    const debouncedResize = () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = window.setTimeout(resizeCanvas, 100);
+    };
+    window.addEventListener("resize", debouncedResize);
 
     const drawEQ = (time: number) => {
       if (!isVisible) {
@@ -104,64 +121,64 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
       }
       lastTime = time;
 
-      const rect = canvas.getBoundingClientRect();
-      const width = rect.width;
-      const height = rect.height;
+      const { width, height } = dimensionsRef.current;
+      if (width === 0) {
+        animationRef.current = requestAnimationFrame(drawEQ);
+        return;
+      }
 
-      ctx.clearRect(0, 0, width, height);
+      // Clear with accent color (since alpha: false)
+      ctx.fillStyle = "hsl(190, 100%, 50%)";
+      ctx.fillRect(0, 0, width, height);
 
       // Layout constants
-      const paddingX = 16;
       const paddingY = 10;
       const barWidth = 2;
-      const barGap = 3;
+      const barGap = 4;
       const barCount = barPhases.current.length;
       
       // Calculate total width of all bars
       const totalBarsWidth = barCount * barWidth + (barCount - 1) * barGap;
-      const startX = (width - totalBarsWidth) / 2; // Center the bars
+      const startX = (width - totalBarsWidth) / 2;
       
       const maxBarHeight = height - (paddingY * 2);
       const minBarHeight = maxBarHeight * 0.15;
       
-      // Near-black with 25-40% opacity
-      ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+      // Near-black with opacity
+      ctx.fillStyle = "rgba(0, 0, 0, 0.30)";
 
       const timeSeconds = time * 0.001;
 
-      // Smooth mouse X interpolation for fluid effect
-      const targetMouseX = mousePos.current?.x ?? null;
+      // Smooth mouse X interpolation
+      const targetMouseX = mousePos.current;
       if (targetMouseX !== null) {
         if (smoothMouseX.current === null) {
           smoothMouseX.current = targetMouseX;
         } else {
-          // Lerp toward target position
-          smoothMouseX.current += (targetMouseX - smoothMouseX.current) * 0.15;
+          smoothMouseX.current += (targetMouseX - smoothMouseX.current) * 0.1;
         }
-      } else {
-        // Fade out smoothly when mouse leaves
+      } else if (smoothMouseX.current !== null) {
+        // Gradually fade out
         smoothMouseX.current = null;
       }
 
-      // Mouse influence radius (in pixels)
       const mouseRadius = 80;
 
+      // Begin a single path for all bars (batch rendering)
+      ctx.beginPath();
+      
       for (let i = 0; i < barCount; i++) {
         const x = startX + i * (barWidth + barGap);
         const barCenterX = x + barWidth / 2;
         
-        // Multiple sine waves for organic "audio meter" motion
         const phase = barPhases.current[i];
         const speed = barSpeeds.current[i];
         
-        // Primary wave (slow, smooth)
-        const wave1 = Math.sin(timeSeconds * 1.2 * speed + phase) * 0.4 + 0.5;
-        // Secondary wave (different frequency for variation)
-        const wave2 = Math.sin(timeSeconds * 0.7 * speed + phase * 1.5 + 0.5) * 0.3 + 0.5;
-        // Tertiary wave (adds subtle complexity)
-        const wave3 = Math.sin(timeSeconds * 2.1 * speed + phase * 0.8 + 1.2) * 0.15 + 0.5;
+        // Simplified wave calculation (2 waves instead of 3)
+        const wave1 = Math.sin(timeSeconds * 1.2 * speed + phase) * 0.45 + 0.5;
+        const wave2 = Math.sin(timeSeconds * 0.7 * speed + phase * 1.5 + 0.5) * 0.35 + 0.5;
         
-        // Position-based amplitude envelope (higher in center)
+        // Position-based amplitude envelope
         const normalizedPos = i / (barCount - 1);
         const envelope = 0.6 + 0.4 * Math.sin(normalizedPos * Math.PI);
         
@@ -170,23 +187,22 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
         if (smoothMouseX.current !== null) {
           const distance = Math.abs(barCenterX - smoothMouseX.current);
           if (distance < mouseRadius) {
-            // Smooth falloff using cosine curve
             const proximity = 1 - (distance / mouseRadius);
-            mouseBoost = proximity * proximity * 0.6; // Quadratic falloff, max 60% boost
+            mouseBoost = proximity * proximity * 0.5;
           }
         }
         
-        const combinedWave = ((wave1 + wave2 + wave3) / 3) * envelope;
+        const combinedWave = ((wave1 + wave2) / 2) * envelope;
         const baseHeight = minBarHeight + combinedWave * (maxBarHeight - minBarHeight);
         const barHeight = Math.min(maxBarHeight, baseHeight + mouseBoost * maxBarHeight);
         
-        // Center bars vertically
         const y = paddingY + (maxBarHeight - barHeight) / 2;
         
-        ctx.beginPath();
-        ctx.roundRect(x, y, barWidth, barHeight, 1);
-        ctx.fill();
+        // Use simple rect instead of roundRect for performance
+        ctx.rect(x, y, barWidth, barHeight);
       }
+      
+      ctx.fill();
 
       animationRef.current = requestAnimationFrame(drawEQ);
     };
@@ -195,14 +211,15 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
 
     return () => {
       cancelAnimationFrame(animationRef.current);
-      window.removeEventListener("resize", resizeCanvas);
+      clearTimeout(resizeTimeout);
+      window.removeEventListener("resize", debouncedResize);
     };
   }, [prefersReducedMotion, isVisible, initializeBars]);
 
-  // Static pattern for reduced motion
-  const renderStaticBars = () => {
+  // Static pattern for reduced motion - simplified
+  const renderStaticBars = useCallback(() => {
     const bars = [];
-    const barCount = 100;
+    const barCount = 80;
     for (let i = 0; i < barCount; i++) {
       const normalizedPos = i / (barCount - 1);
       const envelope = 0.6 + 0.4 * Math.sin(normalizedPos * Math.PI);
@@ -211,16 +228,13 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
       bars.push(
         <div
           key={i}
-          className="w-[2px] rounded-sm"
-          style={{ 
-            height: `${height}%`,
-            backgroundColor: 'rgba(0, 0, 0, 0.28)',
-          }}
+          className="w-[2px] bg-black/30"
+          style={{ height: `${height}%` }}
         />
       );
     }
     return bars;
-  };
+  }, []);
 
   return (
     <div 
@@ -230,13 +244,16 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
       <canvas
         ref={canvasRef}
         className="absolute inset-0 w-full h-full"
-        style={{ opacity: prefersReducedMotion ? 0 : 1 }}
+        style={{ 
+          opacity: prefersReducedMotion ? 0 : 1,
+          willChange: 'auto', // Let browser decide
+        }}
       />
       
       {/* Static pattern for reduced motion */}
       {prefersReducedMotion && (
         <div 
-          className="absolute inset-0 flex items-center justify-center gap-[3px]"
+          className="absolute inset-0 flex items-center justify-center gap-1"
           style={{ padding: '10px 16px' }}
         >
           {renderStaticBars()}
