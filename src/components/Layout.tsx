@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useState } from "react";
 import { UserMenu } from "@/components/nav/UserMenu";
+import { ThemeToggle } from "@/components/nav/ThemeToggle";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { UsernameSetup } from "@/components/auth/UsernameSetup";
 import { ModelSearch } from "@/components/search/ModelSearch";
@@ -52,7 +53,7 @@ export function Layout() {
           </div>
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-6">
+          <nav className="hidden md:flex items-center gap-4">
             {navLinks.map((link) => (
               <Link
                 key={link.to}
@@ -66,6 +67,7 @@ export function Layout() {
                 {link.label}
               </Link>
             ))}
+            <ThemeToggle />
             <UserMenu />
           </nav>
 
