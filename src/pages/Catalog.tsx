@@ -19,7 +19,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,17 +28,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useIndexMetadata } from "@/hooks/useHeadphoneModels";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { VariantSelectorModal } from "@/components/catalog/VariantSelectorModal";
+import { parseVariants } from "@/lib/variantParser";
 
 // Types
 interface CatalogModel {
@@ -239,6 +233,12 @@ export default function Catalog() {
       fileRefsLength: m.fileRefs.length,
     }));
     
+    // Parse variants for last clicked model
+    let parsedVariants = null;
+    if (lastClickedModel && lastClickedModel.fileRefs.length > 1) {
+      parsedVariants = parseVariants(lastClickedModel.fileRefs, lastClickedModel.suffixLabels);
+    }
+    
     return {
       dataSource: useRemoteSource ? "remote" : "local",
       totalModels: models.length,
@@ -246,6 +246,7 @@ export default function Catalog() {
       modelsWithNullPrice,
       first3,
       lastClickedModel,
+      parsedVariants,
     };
   }, [showDevPanel, models, brands, useRemoteSource, lastClickedModel]);
 
@@ -447,6 +448,24 @@ export default function Catalog() {
                     <span className="ml-1 text-amber-400">{debugInfo.lastClickedModel.priceRaw || "(null)"}</span>
                   </div>
                 </div>
+                
+                {/* Parsed variants info */}
+                {debugInfo.parsedVariants && debugInfo.parsedVariants.length > 0 && (
+                  <div className="mt-3 pt-3 border-t border-primary/20">
+                    <p className="text-xs text-muted-foreground mb-2">Parsed Variants (first 5):</p>
+                    <div className="space-y-1">
+                      {debugInfo.parsedVariants.slice(0, 5).map((v, i) => (
+                        <div key={i} className="text-[10px] font-mono bg-background/30 px-2 py-1 rounded">
+                          <span className="text-muted-foreground">#{v.index + 1}</span>
+                          <span className="ml-2 text-green-400">{v.displayLabel}</span>
+                          {v.firmware && <span className="ml-2 text-blue-400">FW:{v.firmware}</span>}
+                          {v.volume !== null && <span className="ml-2 text-amber-400">Vol:{v.volume}%</span>}
+                          {v.accommodation && <span className="ml-2 text-purple-400">{v.accommodation.category}</span>}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -616,38 +635,17 @@ export default function Catalog() {
       )}
 
       {/* Variant Selection Dialog */}
-      <Dialog open={!!variantDialog} onOpenChange={() => setVariantDialog(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Select Variant</DialogTitle>
-            <DialogDescription>
-              {variantDialog?.displayName} has {variantDialog?.fileRefs.length} measurement variants
-            </DialogDescription>
-          </DialogHeader>
-          {variantDialog && (
-            <ScrollArea className="max-h-[300px]">
-              <div className="space-y-2">
-                {variantDialog.fileRefs.map((fileRef, idx) => {
-                  const label = variantDialog.suffixLabels[idx] || fileRef;
-                  return (
-                    <Button
-                      key={idx}
-                      variant="outline"
-                      className="w-full justify-start h-auto py-3"
-                      onClick={() => handleVariantSelect(variantDialog, idx)}
-                    >
-                      <span className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-xs mr-3">
-                        {idx + 1}
-                      </span>
-                      <span className="truncate">{label || `Variant ${idx + 1}`}</span>
-                    </Button>
-                  );
-                })}
-              </div>
-            </ScrollArea>
-          )}
-        </DialogContent>
-      </Dialog>
+      {variantDialog && (
+        <VariantSelectorModal
+          open={!!variantDialog}
+          onOpenChange={(open) => !open && setVariantDialog(null)}
+          modelId={variantDialog.id}
+          modelName={variantDialog.displayName}
+          fileRefs={variantDialog.fileRefs}
+          suffixLabels={variantDialog.suffixLabels}
+          onSelect={(variantIndex) => handleVariantSelect(variantDialog, variantIndex)}
+        />
+      )}
     </div>
   );
 }
