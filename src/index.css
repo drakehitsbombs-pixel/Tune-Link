@@ -6,69 +6,68 @@
 
 @layer base {
   :root {
-    /* Refined dark grayscale palette */
-    --background: 0 0% 4%;
-    --foreground: 0 0% 96%;
+    /* Refined dark grayscale - slightly warmer */
+    --background: 0 0% 3%;
+    --foreground: 0 0% 94%;
 
-    --card: 0 0% 7%;
-    --card-foreground: 0 0% 96%;
+    --card: 0 0% 6%;
+    --card-foreground: 0 0% 94%;
 
-    --popover: 0 0% 7%;
-    --popover-foreground: 0 0% 96%;
+    --popover: 0 0% 6%;
+    --popover-foreground: 0 0% 94%;
 
-    /* Amber accent - single accent color */
+    /* Amber accent - refined and warm */
     --primary: 38 92% 50%;
-    --primary-foreground: 0 0% 4%;
+    --primary-foreground: 0 0% 3%;
 
-    --secondary: 0 0% 12%;
-    --secondary-foreground: 0 0% 96%;
+    --secondary: 0 0% 10%;
+    --secondary-foreground: 0 0% 94%;
 
-    --muted: 0 0% 14%;
-    --muted-foreground: 0 0% 50%;
+    --muted: 0 0% 12%;
+    --muted-foreground: 0 0% 45%;
 
     --accent: 38 92% 50%;
-    --accent-foreground: 0 0% 4%;
+    --accent-foreground: 0 0% 3%;
 
     --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 96%;
+    --destructive-foreground: 0 0% 94%;
 
-    /* Subtle borders */
-    --border: 0 0% 14%;
-    --input: 0 0% 14%;
+    /* Minimal borders */
+    --border: 0 0% 12%;
+    --input: 0 0% 10%;
     --ring: 38 92% 50%;
 
-    /* Radius system */
-    --radius: 1rem;
+    /* Refined radius - slightly softer */
+    --radius: 0.75rem;
     --radius-lg: 1rem;
-    --radius-md: 0.75rem;
-    --radius-sm: 0.5rem;
+    --radius-md: 0.5rem;
+    --radius-sm: 0.375rem;
 
-    --sidebar-background: 0 0% 6%;
-    --sidebar-foreground: 0 0% 96%;
+    --sidebar-background: 0 0% 5%;
+    --sidebar-foreground: 0 0% 94%;
     --sidebar-primary: 38 92% 50%;
-    --sidebar-primary-foreground: 0 0% 4%;
-    --sidebar-accent: 0 0% 12%;
-    --sidebar-accent-foreground: 0 0% 96%;
-    --sidebar-border: 0 0% 14%;
+    --sidebar-primary-foreground: 0 0% 3%;
+    --sidebar-accent: 0 0% 10%;
+    --sidebar-accent-foreground: 0 0% 94%;
+    --sidebar-border: 0 0% 12%;
     --sidebar-ring: 38 92% 50%;
 
-    /* Custom tokens */
+    /* Status colors */
     --success: 142 76% 36%;
-    --success-foreground: 0 0% 96%;
+    --success-foreground: 0 0% 94%;
     --warning: 45 93% 47%;
-    --warning-foreground: 0 0% 4%;
+    --warning-foreground: 0 0% 3%;
     
-    /* Shadows */
-    --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.3);
-    --shadow-md: 0 4px 12px -2px hsl(0 0% 0% / 0.4);
-    --shadow-lg: 0 8px 24px -4px hsl(0 0% 0% / 0.5);
-    --shadow-glow: 0 0 24px -4px hsl(38 92% 50% / 0.2);
-    --shadow-lift: 0 12px 32px -8px hsl(0 0% 0% / 0.6);
+    /* Clean shadows - no glow */
+    --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.25);
+    --shadow-md: 0 4px 16px -4px hsl(0 0% 0% / 0.35);
+    --shadow-lg: 0 12px 32px -8px hsl(0 0% 0% / 0.45);
+    --shadow-lift: 0 16px 40px -12px hsl(0 0% 0% / 0.5);
   }
 
   .dark {
-    --background: 0 0% 4%;
-    --foreground: 0 0% 96%;
+    --background: 0 0% 3%;
+    --foreground: 0 0% 94%;
   }
 }
 
@@ -85,65 +84,86 @@
     @apply bg-background text-foreground antialiased;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     font-feature-settings: 'cv11', 'ss01';
-    letter-spacing: -0.01em;
+    letter-spacing: -0.011em;
   }
 
+  /* Editorial Typography System */
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Space Grotesk', system-ui, sans-serif;
-    letter-spacing: -0.02em;
     font-weight: 600;
+    color: hsl(var(--foreground));
+    line-height: 1.1;
+    letter-spacing: -0.035em;
   }
 
   h1 {
-    @apply text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight;
+    @apply text-4xl sm:text-5xl lg:text-6xl font-bold;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
   }
 
   h2 {
-    @apply text-3xl sm:text-4xl font-semibold;
+    @apply text-2xl sm:text-3xl lg:text-4xl font-semibold;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
   }
 
   h3 {
-    @apply text-xl sm:text-2xl font-semibold;
+    @apply text-lg sm:text-xl font-semibold;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+  }
+
+  h4 {
+    @apply text-base font-semibold;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
   }
 
   p {
-    @apply text-muted-foreground leading-relaxed;
+    @apply text-muted-foreground;
+    line-height: 1.6;
+  }
+
+  /* Strong label text */
+  .label {
+    @apply text-xs font-medium uppercase tracking-wider text-muted-foreground;
   }
 }
 
 @layer components {
+  /* Container system - generous padding */
   .container-tight {
-    @apply max-w-3xl mx-auto px-6 sm:px-8;
+    @apply max-w-2xl mx-auto px-6 sm:px-8 lg:px-10;
   }
 
   .container-wide {
-    @apply max-w-6xl mx-auto px-6 sm:px-8;
+    @apply max-w-5xl mx-auto px-6 sm:px-8 lg:px-10;
   }
 
   .container-full {
-    @apply max-w-7xl mx-auto px-6 sm:px-8;
+    @apply max-w-6xl mx-auto px-6 sm:px-8 lg:px-10;
   }
 
-  /* Surface styles */
+  /* Surface - use sparingly, no border by default */
   .surface {
-    @apply bg-card rounded-2xl;
+    @apply bg-card rounded-xl;
     box-shadow: var(--shadow-md);
   }
 
-  .surface-elevated {
-    @apply bg-card rounded-2xl;
-    box-shadow: var(--shadow-lg);
+  .surface-subtle {
+    @apply bg-card/50 rounded-xl;
   }
 
-  /* Interactive surface with hover lift + glow */
+  /* Interactive surface - clean lift without glow */
   .surface-interactive {
-    @apply bg-card rounded-2xl transition-all duration-200 ease-out;
-    box-shadow: var(--shadow-md);
+    @apply bg-card rounded-xl transition-all duration-200 ease-out;
+    box-shadow: var(--shadow-sm);
   }
 
   .surface-interactive:hover {
     transform: translateY(-2px);
-    box-shadow: var(--shadow-lift), 0 0 0 1px hsl(var(--primary) / 0.1);
+    box-shadow: var(--shadow-lg);
   }
 
   .surface-interactive:active {
@@ -151,43 +171,43 @@
     transition-duration: 100ms;
   }
 
-  /* Text gradient */
+  /* Text gradient - amber accent */
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-amber-400;
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(38 92% 55%) 0%, hsl(35 90% 45%) 100%);
   }
 
-  /* Glow effects */
-  .glow-primary {
-    box-shadow: var(--shadow-glow);
-  }
-
-  /* Status badges */
+  /* Status badges - minimal */
   .status-received {
     @apply bg-muted text-muted-foreground;
   }
 
   .status-in-progress {
-    @apply bg-primary/15 text-primary;
+    @apply bg-primary/10 text-primary;
   }
 
   .status-delivered {
-    @apply bg-success/15;
+    @apply bg-success/10;
     color: hsl(var(--success));
   }
 
-  /* Section spacing */
+  /* Section spacing - more generous */
   .section {
-    @apply py-16 sm:py-24 lg:py-32;
+    @apply py-20 sm:py-28 lg:py-36;
   }
 
   .section-sm {
-    @apply py-12 sm:py-16;
+    @apply py-14 sm:py-20;
+  }
+
+  /* Divider - subtle */
+  .divider {
+    @apply border-t border-border/50;
   }
 }
 
 /* ============================================
    AMBIENT BACKGROUND MOTION
-   Slow-moving gradient layer
    ============================================ */
 
 .bg-ambient {
@@ -203,10 +223,9 @@
   position: absolute;
   inset: -50%;
   background: 
-    radial-gradient(ellipse 80% 60% at 20% 30%, hsl(38 92% 50% / 0.03) 0%, transparent 50%),
-    radial-gradient(ellipse 60% 80% at 80% 70%, hsl(38 92% 50% / 0.02) 0%, transparent 50%),
-    radial-gradient(ellipse 50% 50% at 50% 50%, hsl(0 0% 100% / 0.01) 0%, transparent 40%);
-  animation: ambient-drift 60s ease-in-out infinite;
+    radial-gradient(ellipse 80% 60% at 20% 30%, hsl(38 92% 50% / 0.02) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 80% at 80% 70%, hsl(38 92% 50% / 0.015) 0%, transparent 50%);
+  animation: ambient-drift 80s ease-in-out infinite;
   will-change: transform;
 }
 
@@ -214,38 +233,34 @@
   0%, 100% {
     transform: translate(0, 0) rotate(0deg);
   }
-  25% {
-    transform: translate(2%, 1%) rotate(0.5deg);
+  33% {
+    transform: translate(2%, 1%) rotate(0.3deg);
   }
-  50% {
-    transform: translate(-1%, 2%) rotate(-0.3deg);
-  }
-  75% {
-    transform: translate(-2%, -1%) rotate(0.2deg);
+  66% {
+    transform: translate(-1%, 2%) rotate(-0.2deg);
   }
 }
 
-/* Noise texture overlay */
+/* Noise texture overlay - very subtle */
 .bg-noise {
   position: fixed;
   inset: 0;
   z-index: -10;
   pointer-events: none;
-  opacity: 0.015;
+  opacity: 0.012;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
 }
 
 /* Subtle grid background */
 .bg-grid {
   background-image: 
-    linear-gradient(to right, hsl(var(--border) / 0.3) 1px, transparent 1px),
-    linear-gradient(to bottom, hsl(var(--border) / 0.3) 1px, transparent 1px);
-  background-size: 80px 80px;
+    linear-gradient(to right, hsl(var(--border) / 0.2) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--border) / 0.2) 1px, transparent 1px);
+  background-size: 100px 100px;
 }
 
 /* ============================================
-   CARD HOVER ANIMATIONS
-   Snappy lift + subtle glow
+   CARD HOVER - Clean, no glow
    ============================================ */
 
 .card-hover {
@@ -253,27 +268,23 @@
 }
 
 .card-hover:hover {
-  transform: translateY(-3px);
-  box-shadow: 
-    0 16px 40px -12px hsl(0 0% 0% / 0.5),
-    0 0 0 1px hsl(var(--primary) / 0.08),
-    0 0 20px -8px hsl(var(--primary) / 0.15);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
 }
 
 .card-hover:active {
-  transform: translateY(-1px);
+  transform: translateY(0);
   transition-duration: 75ms;
 }
 
 /* ============================================
    MODAL / DIALOG ANIMATIONS
-   Quick and clean open/close
    ============================================ */
 
 @keyframes modal-in {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(8px);
+    transform: scale(0.97) translateY(8px);
   }
   to {
     opacity: 1;
@@ -288,7 +299,7 @@
   }
   to {
     opacity: 0;
-    transform: scale(0.96) translateY(8px);
+    transform: scale(0.97) translateY(8px);
   }
 }
 
@@ -302,7 +313,6 @@
   to { opacity: 0; }
 }
 
-/* Apply to Radix dialogs */
 [data-state="open"][data-radix-dialog-overlay],
 [data-state="open"][data-radix-alert-dialog-overlay] {
   animation: overlay-in 150ms ease-out;
@@ -325,13 +335,12 @@
 
 /* ============================================
    TOAST ANIMATIONS
-   Small "Copied" confirmation
    ============================================ */
 
 @keyframes toast-slide-in {
   from {
     opacity: 0;
-    transform: translateY(100%) scale(0.95);
+    transform: translateY(100%) scale(0.96);
   }
   to {
     opacity: 1;
@@ -346,11 +355,10 @@
   }
   to {
     opacity: 0;
-    transform: translateY(-20px) scale(0.95);
+    transform: translateY(-16px) scale(0.96);
   }
 }
 
-/* Sonner toast styling */
 [data-sonner-toast] {
   --toast-bg: hsl(var(--card));
   --toast-border: hsl(var(--border));
@@ -358,53 +366,33 @@
 }
 
 [data-sonner-toast][data-mounted="true"] {
-  animation: toast-slide-in 250ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: toast-slide-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 [data-sonner-toast][data-removed="true"] {
-  animation: toast-slide-out 200ms ease-in forwards;
+  animation: toast-slide-out 150ms ease-in forwards;
 }
 
 /* ============================================
-   DRAWER / SHEET ANIMATIONS
-   Smooth slide transitions
+   FADE ANIMATIONS
    ============================================ */
 
-@keyframes drawer-slide-in-right {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes drawer-slide-out-right {
-  from { transform: translateX(0); }
-  to { transform: translateX(100%); }
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes drawer-slide-in-left {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(0); }
+.animate-fade-in {
+  animation: fade-in 0.4s ease-out forwards;
 }
 
-@keyframes drawer-slide-in-bottom {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-
-/* ============================================
-   BUTTON INTERACTIONS
-   ============================================ */
-
-.btn-interactive {
-  @apply transition-all duration-150 ease-out;
-}
-
-.btn-interactive:hover {
-  transform: translateY(-1px);
-}
-
-.btn-interactive:active {
-  transform: translateY(0) scale(0.98);
-  transition-duration: 75ms;
+.animate-fade-up {
+  animation: fade-up 0.5s ease-out forwards;
 }
 
 /* ============================================
@@ -427,30 +415,7 @@
 .wave-bar:nth-child(5) { animation-delay: 0.4s; }
 
 /* ============================================
-   FADE ANIMATIONS
-   ============================================ */
-
-@keyframes fade-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-fade-in {
-  animation: fade-in 0.4s ease-out forwards;
-}
-
-.animate-fade-up {
-  animation: fade-up 0.5s ease-out forwards;
-}
-
-/* ============================================
    REDUCED MOTION
-   Respect user preferences
    ============================================ */
 
 @media (prefers-reduced-motion: reduce) {
@@ -471,8 +436,7 @@
   }
 
   .surface-interactive:hover,
-  .card-hover:hover,
-  .btn-interactive:hover {
+  .card-hover:hover {
     transform: none;
   }
 

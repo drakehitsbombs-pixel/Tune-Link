@@ -28,15 +28,14 @@ export function Layout() {
       {/* Ambient motion background */}
       <div className="bg-ambient" aria-hidden="true" />
       <div className="bg-noise" aria-hidden="true" />
-      <div className="fixed inset-0 -z-10 bg-grid opacity-40" aria-hidden="true" />
       
       {/* Navigation */}
-      <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-xl">
-        <div className="container-full py-4 flex items-center justify-between gap-6">
+      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/40">
+        <div className="container-full py-3 flex items-center justify-between gap-8">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2.5 text-foreground hover:text-primary transition-colors shrink-0">
-            <Headphones className="w-6 h-6 text-primary" />
-            <span className="font-display font-semibold text-lg tracking-tight">TuneLink</span>
+          <Link to="/" className="flex items-center gap-2 text-foreground hover:text-primary transition-colors shrink-0">
+            <Headphones className="w-5 h-5 text-primary" />
+            <span className="font-display font-semibold text-base tracking-tight">TuneLink</span>
           </Link>
 
           {/* Center Search */}
@@ -48,14 +47,14 @@ export function Layout() {
           </div>
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-8">
+          <nav className="hidden md:flex items-center gap-6">
             {navLinks.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
-                className={`text-sm font-medium transition-colors ${
+                className={`text-sm transition-colors ${
                   location.pathname === link.to 
-                    ? "text-foreground" 
+                    ? "text-foreground font-medium" 
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -66,7 +65,7 @@ export function Layout() {
           </nav>
 
           {/* Mobile Menu */}
-          <div className="flex items-center gap-3 md:hidden">
+          <div className="flex items-center gap-2 md:hidden">
             <UserMenu />
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
@@ -74,22 +73,22 @@ export function Layout() {
                   <Menu className="w-5 h-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-80 bg-card border-l border-border">
-                <div className="mt-8 mb-8">
+              <SheetContent side="right" className="w-80 bg-background border-l border-border/50">
+                <div className="mt-6 mb-6">
                   <ModelSearch 
                     placeholder="Search headphones..." 
                     className="w-full"
                   />
                 </div>
-                <nav className="flex flex-col gap-2">
+                <nav className="flex flex-col gap-1">
                   {navLinks.map((link) => (
                     <Link
                       key={link.to}
                       to={link.to}
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`text-base font-medium py-3 px-4 rounded-xl transition-colors ${
+                      className={`text-base py-3 px-4 rounded-lg transition-colors ${
                         location.pathname === link.to 
-                          ? "bg-secondary text-foreground" 
+                          ? "bg-secondary text-foreground font-medium" 
                           : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
                       }`}
                     >
