@@ -98,74 +98,83 @@ export default function Home() {
             </div>
           </nav>
 
-          {/* Poster Content - centered */}
-          <div className="flex-1 flex flex-col items-center justify-center px-6 sm:px-12 py-8">
-            {/* Wordmark - split graphic logo with color block */}
-            <h1 className="font-wordmark text-[4.5rem] sm:text-[7rem] md:text-[9rem] lg:text-[12rem] xl:text-[15rem] text-center mb-4 flex items-baseline justify-center">
+          {/* Poster Content - editorial layout, not centered */}
+          <div className="flex-1 flex flex-col px-8 sm:px-12 lg:px-16 py-8">
+            
+            {/* Empty space above - pushes content down */}
+            <div className="flex-[2]" />
+            
+            {/* Wordmark - large, in middle-lower area */}
+            <h1 className="font-wordmark text-[4rem] sm:text-[6rem] md:text-[8rem] lg:text-[11rem] xl:text-[14rem] mb-3 flex items-baseline">
               <span className="text-foreground">TUNE</span>
               <span className="bg-primary text-primary-foreground px-[0.08em] py-[0.02em] -ml-[0.02em]">LINK</span>
             </h1>
 
-            {/* Slogan - condensed, deliberate spacing */}
-            <p className="font-slogan text-base sm:text-xl md:text-2xl text-muted-foreground text-center mb-2">
+            {/* Slogan - restrained, beneath wordmark */}
+            <p className="font-slogan text-sm sm:text-base md:text-lg text-muted-foreground mb-1">
               FIND. CURVE. TUNE.
             </p>
 
-            {/* Subtext */}
-            <p className="text-xs text-muted-foreground/60 text-center mb-10 max-w-xs">
+            {/* Subtext - small, muted */}
+            <p className="text-[11px] sm:text-xs text-muted-foreground/50 max-w-[280px] mb-0">
               Pick a model, generate EQ, export anywhere.
             </p>
-
-            {/* Search bar */}
-            <form onSubmit={handleSearch} className="w-full max-w-md mb-8">
-              <div className="relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
-                <Input
-                  type="text"
-                  placeholder="Search headphones or IEMs..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-11 pr-4 h-12 text-sm bg-background/50 border border-foreground/10 rounded-md focus-visible:ring-primary"
-                />
+            
+            {/* Breathing space */}
+            <div className="flex-[1.5]" />
+            
+            {/* Lower section - search + controls */}
+            <div className="space-y-6 pb-4">
+              {/* Search bar - minimal */}
+              <form onSubmit={handleSearch} className="max-w-sm">
+                <div className="relative">
+                  <Search className="absolute left-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/40" />
+                  <Input
+                    type="text"
+                    placeholder="Search models..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-7 pr-3 h-9 text-xs bg-transparent border-0 border-b border-foreground/10 rounded-none focus-visible:ring-0 focus-visible:border-foreground/30 placeholder:text-muted-foreground/40"
+                  />
+                </div>
+              </form>
+              
+              {/* Mode toggle + Browse link - inline, minimal */}
+              <div className="flex items-center justify-between">
+                {/* Subtle segmented text toggle */}
+                <div className="flex items-center gap-0 text-[10px] tracking-wide">
+                  <button
+                    onClick={() => setMode("simple")}
+                    className={`px-2 py-1 transition-colors ${
+                      mode === "simple"
+                        ? "text-foreground"
+                        : "text-muted-foreground/40 hover:text-muted-foreground"
+                    }`}
+                  >
+                    Simple
+                  </button>
+                  <span className="text-muted-foreground/20">/</span>
+                  <button
+                    onClick={() => setMode("pro")}
+                    className={`px-2 py-1 transition-colors ${
+                      mode === "pro"
+                        ? "text-foreground"
+                        : "text-muted-foreground/40 hover:text-muted-foreground"
+                    }`}
+                  >
+                    Pro
+                  </button>
+                </div>
+                
+                {/* Browse catalog - small text link */}
+                <Link
+                  to="/catalog"
+                  className="text-[10px] text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+                >
+                  Browse catalog →
+                </Link>
               </div>
-            </form>
-
-            {/* Mode toggles */}
-            <div className="flex items-center justify-center gap-1 mb-10">
-              <button
-                onClick={() => setMode("simple")}
-                className={`px-5 py-2 text-xs tracking-wide transition-colors ${
-                  mode === "simple"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Simple
-              </button>
-              <button
-                onClick={() => setMode("pro")}
-                className={`px-5 py-2 text-xs tracking-wide transition-colors ${
-                  mode === "pro"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Pro
-              </button>
             </div>
-
-            {/* Browse catalog link */}
-            <Link
-              to="/catalog"
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors underline underline-offset-4"
-            >
-              Browse full catalog
-            </Link>
-          </div>
-
-          {/* Bottom scroll hint */}
-          <div className="flex justify-center pb-6">
-            <ChevronDown className="w-4 h-4 text-muted-foreground/40 animate-pulse" />
           </div>
         </div>
       </div>
