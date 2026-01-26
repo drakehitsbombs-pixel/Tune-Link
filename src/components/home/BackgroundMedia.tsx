@@ -1,20 +1,29 @@
-import { memo, useState, useEffect, useRef } from "react";
-import heroVideo from "@/assets/hero-background.mp4";
+import { memo, useState, useEffect, useRef, lazy, Suspense } from "react";
 
 interface BackgroundMediaProps {
   prefersReducedMotion: boolean;
 }
 
-export const BackgroundMedia = memo(function BackgroundMedia({ 
-  prefersReducedMotion 
-}: BackgroundMediaProps) {
-  const [videoLoaded, setVideoLoaded] = useState(false);
+// Lazy load the video component for performance
+const VideoBackground = memo(function VideoBackground({ 
+  onLoaded 
+}: { 
+  onLoaded: () => void;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [videoSrc, setVideoSrc] = useState<string | null>(null);
+
+  // Lazy load video source
+  useEffect(() => {
+    import("@/assets/hero-background.mp4").then((module) => {
+      setVideoSrc(module.default);
+    });
+  }, []);
 
   // Pause video when not visible for performance
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || prefersReducedMotion) return;
+    if (!video) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -29,12 +38,12 @@ export const BackgroundMedia = memo(function BackgroundMedia({
 
     observer.observe(video);
     return () => observer.disconnect();
-  }, [prefersReducedMotion]);
+  }, [videoSrc]);
 
   // Also pause on visibility change
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || prefersReducedMotion) return;
+    if (!video) return;
 
     const handleVisibility = () => {
       if (document.hidden) {
@@ -46,36 +55,48 @@ export const BackgroundMedia = memo(function BackgroundMedia({
 
     document.addEventListener("visibilitychange", handleVisibility);
     return () => document.removeEventListener("visibilitychange", handleVisibility);
-  }, [prefersReducedMotion]);
+  }, [videoSrc]);
+
+  if (!videoSrc) return null;
+
+  return (
+    <video
+      ref={videoRef}
+      autoPlay
+      loop
+      muted
+      playsInline
+      onLoadedData={onLoaded}
+      className="absolute inset-0 w-full h-full object-cover transition-opacity duration-1000"
+      style={{ 
+        filter: 'blur(8px) brightness(0.4)',
+        transform: 'translateZ(0) scale(1.1)',
+      }}
+    >
+      <source src={videoSrc} type="video/mp4" />
+    </video>
+  );
+});
+
+export const BackgroundMedia = memo(function BackgroundMedia({ 
+  prefersReducedMotion 
+}: BackgroundMediaProps) {
+  const [videoLoaded, setVideoLoaded] = useState(false);
 
   return (
     <div className="fixed inset-0 z-0">
-      {/* Static fallback - uses CSS variable */}
+      {/* Static fallback */}
       <div className="absolute inset-0 bg-[hsl(var(--bg-video-fallback))]" />
       
-      {/* Video - blurred texture, lower quality for performance */}
+      {/* Video - blurred and darkened, lazy loaded */}
       {!prefersReducedMotion && (
-        <video
-          ref={videoRef}
-          autoPlay
-          loop
-          muted
-          playsInline
-          onLoadedData={() => setVideoLoaded(true)}
-          className={`absolute inset-0 w-full h-full object-cover blur-sm scale-105 transition-opacity duration-1000 ${
-            videoLoaded ? "opacity-40" : "opacity-0"
-          }`}
-          style={{ 
-            // Reduce compositing cost
-            transform: 'translateZ(0) scale(1.05)',
-          }}
-        >
-          <source src={heroVideo} type="video/mp4" />
-        </video>
+        <div className={`absolute inset-0 transition-opacity duration-1000 ${videoLoaded ? "opacity-100" : "opacity-0"}`}>
+          <VideoBackground onLoaded={() => setVideoLoaded(true)} />
+        </div>
       )}
       
-      {/* Dark overlay - uses CSS variable */}
-      <div className="absolute inset-0 bg-[hsl(var(--bg-video-overlay))]" />
+      {/* Extra dark overlay for contrast */}
+      <div className="absolute inset-0 bg-black/40" />
     </div>
   );
 });

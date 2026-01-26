@@ -33,44 +33,44 @@ export default function Home() {
 
       {/* Below-fold content */}
       <div className="relative z-10 bg-background">
-        {/* Popular Models Section */}
-        <section className="py-24 sm:py-32">
-          <div className="max-w-3xl mx-auto px-8 sm:px-10">
-            <div className="flex items-center justify-between mb-14">
-              <span className="nav-link text-muted-foreground">
+        {/* Popular Models Section - tightened */}
+        <section className="py-16 sm:py-20">
+          <div className="max-w-2xl mx-auto px-6 sm:px-8">
+            <div className="flex items-center justify-between mb-10">
+              <span className="text-xs font-medium uppercase tracking-[0.1em] text-muted-foreground">
                 Popular Models
               </span>
               <Link to="/catalog">
-                <Button variant="ghost" size="sm" className="gap-1 text-xs">
+                <Button variant="ghost" size="sm" className="gap-1 text-xs h-8">
                   View all
                   <ArrowRight className="w-3 h-3" />
                 </Button>
               </Link>
             </div>
 
-            {/* Editorial 2-column list */}
+            {/* Minimal 2-column list */}
             {modelsLoading ? (
-              <div className="grid md:grid-cols-2 gap-x-16">
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="py-5 border-b border-border/50">
-                    <Skeleton className="h-4 w-3/4 mb-2" />
+              <div className="grid md:grid-cols-2 gap-x-12">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="py-4 border-b border-border/30">
+                    <Skeleton className="h-4 w-3/4 mb-1.5" />
                     <Skeleton className="h-3 w-1/4" />
                   </div>
                 ))}
               </div>
             ) : popularModels && popularModels.length > 0 ? (
-              <div className="grid md:grid-cols-2 gap-x-16">
-                {popularModels.map((model) => (
+              <div className="grid md:grid-cols-2 gap-x-12">
+                {popularModels.slice(0, 8).map((model) => (
                   <Link
                     key={model.id}
                     to={`/viewer/${model.id}`}
-                    className="group flex items-center justify-between py-5 border-b border-border/50 hover:border-foreground/20 transition-colors"
+                    className="group flex items-center justify-between py-4 border-b border-border/30 hover:border-foreground/20 transition-colors duration-150"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-foreground group-hover:underline underline-offset-4 truncate">
+                      <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors duration-150 truncate">
                         {model.full_name}
                       </p>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                         <span className="capitalize">{model.type}</span>
                         {model.price && (
                           <>
@@ -80,97 +80,93 @@ export default function Home() {
                         )}
                       </div>
                     </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 ml-4" />
+                    <ArrowRight className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex-shrink-0 ml-3" />
                   </Link>
                 ))}
               </div>
             ) : (
-              <div className="text-center py-16 text-muted-foreground border-y border-border/50">
+              <div className="text-center py-12 text-muted-foreground border-y border-border/30">
                 <p className="text-sm">No models available</p>
               </div>
             )}
           </div>
         </section>
 
-        {/* Getting Started Section */}
-        <section className="py-24 sm:py-32 border-t border-border/40">
-          <div className="max-w-3xl mx-auto px-8 sm:px-10">
-            <span className="nav-link text-muted-foreground block mb-14">
+        {/* Getting Started Section - compact */}
+        <section className="py-16 sm:py-20 border-t border-border/20">
+          <div className="max-w-2xl mx-auto px-6 sm:px-8">
+            <span className="text-xs font-medium uppercase tracking-[0.1em] text-muted-foreground block mb-10">
               Getting Started
             </span>
 
-            <div className="grid sm:grid-cols-3 gap-12 sm:gap-10">
-              <div className="space-y-4">
-                <span className="font-display text-4xl text-primary">01</span>
-                <h3 className="text-base font-medium text-foreground">Find Your Model</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Search our database of headphones and IEMs with frequency response data.
+            <div className="grid sm:grid-cols-3 gap-8 sm:gap-6">
+              <div className="space-y-2">
+                <span className="font-display text-2xl text-primary">01</span>
+                <h3 className="text-sm font-medium text-foreground">Find Your Model</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Search our database of headphones with frequency response data.
                 </p>
               </div>
 
-              <div className="space-y-4">
-                <span className="font-display text-4xl text-primary">02</span>
-                <h3 className="text-base font-medium text-foreground">Generate EQ</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Pick a target curve and let the algorithm create your custom preset.
+              <div className="space-y-2">
+                <span className="font-display text-2xl text-primary">02</span>
+                <h3 className="text-sm font-medium text-foreground">Generate EQ</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Pick a target curve and create your custom preset.
                 </p>
               </div>
 
-              <div className="space-y-4">
-                <span className="font-display text-4xl text-primary">03</span>
-                <h3 className="text-base font-medium text-foreground">Export Anywhere</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Download for Wavelet, PowerAmp, Peace, or any parametric EQ app.
+              <div className="space-y-2">
+                <span className="font-display text-2xl text-primary">03</span>
+                <h3 className="text-sm font-medium text-foreground">Export Anywhere</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Download for Wavelet, PowerAmp, Peace, or any EQ app.
                 </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* CTA Section */}
-        <section className="py-24 sm:py-32 border-t border-border/40">
-          <div className="max-w-xl mx-auto px-8 sm:px-10 text-center">
-            <h2 className="font-display text-4xl sm:text-5xl text-foreground mb-4">
+        {/* CTA Section - compact */}
+        <section className="py-16 sm:py-20 border-t border-border/20">
+          <div className="max-w-md mx-auto px-6 sm:px-8 text-center">
+            <h2 className="font-display text-3xl sm:text-4xl text-foreground mb-3">
               READY TO FIND YOUR SOUND?
             </h2>
-            <p className="text-sm text-muted-foreground mb-10 max-w-sm mx-auto leading-relaxed">
+            <p className="text-xs text-muted-foreground mb-8 max-w-xs mx-auto leading-relaxed">
               Browse our catalog, compare frequency responses, and generate custom EQ presets.
             </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Button asChild size="lg">
-                <Link to="/catalog">
-                  Browse Catalog
-                </Link>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
+              <Button asChild size="default" className="rounded-md">
+                <Link to="/catalog">Browse Catalog</Link>
               </Button>
-              <Button variant="outline" size="lg" asChild>
+              <Button variant="outline" size="default" asChild className="rounded-md">
                 <Link to="/explore">Explore Tunes</Link>
               </Button>
             </div>
           </div>
         </section>
 
-        {/* Footer */}
-        <footer className="py-16 border-t border-border/40">
-          <div className="max-w-3xl mx-auto px-8 sm:px-10">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-8">
-              <span className="font-display text-2xl text-foreground">
-                TUNELINK
-              </span>
+        {/* Footer - minimal */}
+        <footer className="py-10 border-t border-border/20">
+          <div className="max-w-2xl mx-auto px-6 sm:px-8">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
+              <span className="font-display text-xl text-foreground">TUNELINK</span>
 
-              <nav className="flex flex-wrap gap-8 text-xs text-muted-foreground">
-                <Link to="/catalog" className="hover:text-foreground transition-colors">
+              <nav className="flex flex-wrap gap-6 text-xs text-muted-foreground">
+                <Link to="/catalog" className="hover:text-foreground transition-colors duration-150">
                   Catalog
                 </Link>
-                <Link to="/explore" className="hover:text-foreground transition-colors">
+                <Link to="/explore" className="hover:text-foreground transition-colors duration-150">
                   Explore
                 </Link>
-                <Link to="/viewer" className="hover:text-foreground transition-colors">
+                <Link to="/viewer" className="hover:text-foreground transition-colors duration-150">
                   Viewer
                 </Link>
               </nav>
             </div>
 
-            <p className="text-[11px] text-muted-foreground mt-10">
+            <p className="text-[10px] text-muted-foreground/60 mt-6">
               © {new Date().getFullYear()} TuneLink. Not affiliated with any headphone manufacturer.
             </p>
           </div>

@@ -12,15 +12,15 @@ export const HeroPanel = memo(function HeroPanel({
 }: HeroPanelProps) {
   return (
     <div 
-      className="relative bg-[hsl(var(--panel-bg))] overflow-hidden flex flex-col rounded-2xl sm:rounded-3xl w-full max-w-[1400px] mx-auto"
+      className="relative bg-[hsl(var(--panel-bg))] overflow-hidden flex flex-col rounded-xl w-full max-w-[1400px] mx-auto"
       style={{
         height: 'clamp(480px, 84vh, 900px)',
       }}
     >
       {/* Stage container with consistent padding */}
-      <div className="flex flex-col h-full px-5 sm:px-8 md:px-16">
+      <div className="flex flex-col h-full px-5 sm:px-8 md:px-12">
         {/* Navigation - fixed height with consistent spacing */}
-        <div className="flex-shrink-0 py-6">
+        <div className="flex-shrink-0 py-5 sm:py-6">
           <TopNav />
         </div>
 
@@ -30,7 +30,7 @@ export const HeroPanel = memo(function HeroPanel({
         </div>
 
         {/* Spacer for visual balance with bottom strip */}
-        <div className="flex-shrink-0 h-12 sm:h-16" />
+        <div className="flex-shrink-0 h-10 sm:h-12" />
       </div>
       
       {/* Bottom wave strip - outside padding for full bleed */}
