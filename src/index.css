@@ -207,56 +207,154 @@
 }
 
 /* ============================================
-   AMBIENT BACKGROUND MOTION
+   AMBIENT BACKGROUND SYSTEM
+   Layered background with motion, noise, and grid
    ============================================ */
 
+/* Layer 1: Animated gradient blobs */
 .bg-ambient {
   position: fixed;
   inset: 0;
-  z-index: -20;
+  z-index: -30;
   overflow: hidden;
   pointer-events: none;
 }
 
+/* Primary slow-moving gradient blob */
 .bg-ambient::before {
   content: '';
   position: absolute;
-  inset: -50%;
+  width: 150%;
+  height: 150%;
+  top: -25%;
+  left: -25%;
   background: 
-    radial-gradient(ellipse 80% 60% at 20% 30%, hsl(38 92% 50% / 0.02) 0%, transparent 50%),
-    radial-gradient(ellipse 60% 80% at 80% 70%, hsl(38 92% 50% / 0.015) 0%, transparent 50%);
-  animation: ambient-drift 80s ease-in-out infinite;
+    radial-gradient(ellipse 50% 40% at 30% 30%, hsl(38 92% 50% / 0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 45% 50% at 70% 60%, hsl(30 85% 45% / 0.04) 0%, transparent 55%);
+  animation: ambient-drift-primary 45s ease-in-out infinite;
   will-change: transform;
 }
 
-@keyframes ambient-drift {
+/* Secondary counter-moving blob for depth */
+.bg-ambient::after {
+  content: '';
+  position: absolute;
+  width: 120%;
+  height: 120%;
+  top: -10%;
+  left: -10%;
+  background: 
+    radial-gradient(ellipse 40% 35% at 65% 25%, hsl(45 90% 55% / 0.035) 0%, transparent 50%),
+    radial-gradient(ellipse 55% 45% at 25% 75%, hsl(35 88% 48% / 0.03) 0%, transparent 55%);
+  animation: ambient-drift-secondary 60s ease-in-out infinite reverse;
+  will-change: transform;
+}
+
+@keyframes ambient-drift-primary {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  25% {
+    transform: translate(3%, 2%) scale(1.02);
+  }
+  50% {
+    transform: translate(-2%, 4%) scale(0.98);
+  }
+  75% {
+    transform: translate(-4%, -1%) scale(1.01);
+  }
+}
+
+@keyframes ambient-drift-secondary {
   0%, 100% {
     transform: translate(0, 0) rotate(0deg);
   }
   33% {
-    transform: translate(2%, 1%) rotate(0.3deg);
+    transform: translate(-3%, 2%) rotate(1deg);
   }
   66% {
-    transform: translate(-1%, 2%) rotate(-0.2deg);
+    transform: translate(2%, -3%) rotate(-0.5deg);
   }
 }
 
-/* Noise texture overlay - very subtle */
+/* Layer 2: Noise texture overlay */
 .bg-noise {
+  position: fixed;
+  inset: 0;
+  z-index: -15;
+  pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+/* Layer 3: Grid overlay */
+.bg-grid {
   position: fixed;
   inset: 0;
   z-index: -10;
   pointer-events: none;
-  opacity: 0.012;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-image: 
+    linear-gradient(to right, hsl(var(--foreground) / 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--foreground) / 0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, black 20%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, black 20%, transparent 70%);
 }
 
-/* Subtle grid background */
-.bg-grid {
-  background-image: 
-    linear-gradient(to right, hsl(var(--border) / 0.2) 1px, transparent 1px),
-    linear-gradient(to bottom, hsl(var(--border) / 0.2) 1px, transparent 1px);
-  background-size: 100px 100px;
+/* Subtle vignette effect */
+.bg-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: -5;
+  pointer-events: none;
+  background: radial-gradient(ellipse 70% 50% at 50% 50%, transparent 30%, hsl(var(--background)) 100%);
+}
+
+/* Accent glow for hero sections */
+.bg-glow-accent {
+  position: absolute;
+  width: 600px;
+  height: 400px;
+  top: 10%;
+  left: 10%;
+  background: radial-gradient(ellipse at center, hsl(38 92% 50% / 0.08) 0%, transparent 70%);
+  filter: blur(60px);
+  pointer-events: none;
+  animation: glow-pulse 8s ease-in-out infinite;
+}
+
+@keyframes glow-pulse {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* Parallax scroll effect (optional, applied via JS or scroll-driven) */
+.parallax-slow {
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+@supports (animation-timeline: scroll()) {
+  .parallax-slow {
+    animation: parallax-scroll linear;
+    animation-timeline: scroll();
+  }
+  
+  @keyframes parallax-scroll {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(-50px);
+    }
+  }
 }
 
 /* ============================================
@@ -441,8 +539,21 @@
     transition-duration: 0.01ms !important;
   }
 
-  .bg-ambient::before {
+  .bg-ambient::before,
+  .bg-ambient::after {
     animation: none;
+    /* Keep static gradient for visual interest */
+    transform: none;
+  }
+
+  .bg-glow-accent {
+    animation: none;
+    opacity: 0.8;
+  }
+
+  .parallax-slow {
+    animation: none;
+    transform: none;
   }
 
   .wave-bar {
