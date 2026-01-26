@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Clock, Headphones, ChevronRight, X, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/popover";
 import { useModelSearch, addToRecentModels, type SearchableModel, type SearchResult } from "@/hooks/useModelSearch";
 import { cn } from "@/lib/utils";
+import { parseVariants } from "@/lib/variantParser";
 
 interface ModelSearchProps {
   onSelect?: (model: SearchableModel, variantIndex?: number) => void;
@@ -300,26 +301,44 @@ function ModelResultItem({
         )}
       </CommandItem>
 
-      {/* Expanded variants */}
+      {/* Expanded variants with parsed labels */}
       {hasVariants && expanded && (
-        <div className="pl-10 pb-1 space-y-0.5">
-          {model.fileRefs.map((fileRef, idx) => {
-            const label = model.suffixLabels[idx] || fileRef;
-            return (
-              <button
-                key={idx}
-                onClick={() => onSelect(model, idx)}
-                className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-left rounded-md hover:bg-accent transition-colors"
-              >
-                <span className="w-4 h-4 flex items-center justify-center text-xs text-muted-foreground">
-                  {idx + 1}
-                </span>
-                <span className="truncate">{label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <ExpandedVariants
+          model={model}
+          onSelect={onSelect}
+        />
       )}
+    </div>
+  );
+}
+
+// Helper component for expanded variants with parsed labels
+function ExpandedVariants({
+  model,
+  onSelect,
+}: {
+  model: SearchableModel;
+  onSelect: (model: SearchableModel, variantIndex?: number) => void;
+}) {
+  const parsedVariants = useMemo(
+    () => parseVariants(model.fileRefs, model.suffixLabels),
+    [model.fileRefs, model.suffixLabels]
+  );
+
+  return (
+    <div className="pl-10 pb-1 space-y-0.5">
+      {parsedVariants.map((variant) => (
+        <button
+          key={variant.index}
+          onClick={() => onSelect(model, variant.index)}
+          className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-left rounded-md hover:bg-accent transition-colors"
+        >
+          <span className="w-4 h-4 flex items-center justify-center text-xs text-muted-foreground">
+            {variant.index + 1}
+          </span>
+          <span className="truncate">{variant.displayLabel}</span>
+        </button>
+      ))}
     </div>
   );
 }
