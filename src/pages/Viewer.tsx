@@ -96,6 +96,8 @@ export default function ModelViewer() {
     setEQGoal,
     setEQResult,
     setEQConstraints,
+    setPreventClipping,
+    setShowEQPreview,
     onEQGenerated,
     resetEQ,
     resetView,
@@ -342,6 +344,8 @@ export default function ModelViewer() {
                   onEQGenerated={onEQGenerated}
                   onEQReset={resetEQ}
                   onConstraintsChange={setEQConstraints}
+                  onPreventClippingChange={setPreventClipping}
+                  onShowPreviewChange={setShowEQPreview}
                 />
               </div>
             </DrawerContent>
