@@ -3,20 +3,16 @@ import { memo } from "react";
 export const BrandLockup = memo(function BrandLockup() {
   return (
     <div 
-      className="absolute"
-      style={{
-        left: 'clamp(24px, 4vw, 64px)',
-        bottom: 'clamp(88px, 10vh, 136px)', /* 72px mobile + 16px tagline offset, 92px desktop + 44px strip */
-      }}
+      className="absolute inset-0 flex flex-col items-center justify-center"
     >
-      {/* Tagline - positioned above the wordmark area, 24px above strip on desktop, 16px on mobile */}
+      {/* Tagline */}
       <p 
         className="nav-link text-[10px] sm:text-[11px] text-[hsl(var(--panel-text))]/60 tracking-[0.2em] mb-3 sm:mb-4"
       >
         FIND • CURVE • TUNE
       </p>
       
-      {/* Wordmark */}
+      {/* Wordmark - centered */}
       <h1 
         className="font-wordmark flex items-end"
         style={{

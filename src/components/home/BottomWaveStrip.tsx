@@ -224,9 +224,9 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
 
   return (
     <div 
-      className="flex-shrink-0 w-full h-9 sm:h-11 bg-[hsl(var(--accent))] relative overflow-hidden rounded-b-2xl sm:rounded-b-3xl"
+      className="flex-shrink-0 w-full h-12 sm:h-14 bg-[hsl(var(--accent))] relative overflow-hidden rounded-b-2xl sm:rounded-b-3xl"
     >
-      {/* Canvas EQ animation */}
+      {/* Canvas EQ animation - full width */}
       <canvas
         ref={canvasRef}
         className="absolute inset-0 w-full h-full"
@@ -243,12 +243,9 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
         </div>
       )}
       
-      {/* Subtle label on left - aligned with panel padding */}
-      <div 
-        className="absolute top-1/2 -translate-y-1/2 z-10"
-        style={{ left: 'clamp(24px, 4vw, 48px)' }}
-      >
-        <span className="nav-link text-[9px] sm:text-[10px] text-[hsl(var(--accent-ink))]/50 tracking-[0.15em]">
+      {/* Centered "SCROLL DOWN" label */}
+      <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+        <span className="nav-link text-[9px] sm:text-[10px] text-[hsl(var(--accent-ink))]/60 tracking-[0.15em] bg-[hsl(var(--accent))]/80 px-3 py-1 rounded-full">
           SCROLL DOWN
         </span>
       </div>
