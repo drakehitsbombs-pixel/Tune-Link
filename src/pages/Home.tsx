@@ -1,138 +1,212 @@
-import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Search, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useHeadphoneModels } from "@/hooks/useHeadphoneModels";
+import { Input } from "@/components/ui/input";
+import { useState } from "react";
+import heroVideo from "@/assets/hero-background.mp4";
 
 export default function Home() {
-  const { data: trendingModels, isLoading: modelsLoading } = useHeadphoneModels("", 6);
+  const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [mode, setMode] = useState<"simple" | "pro">("simple");
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate(`/catalog?q=${encodeURIComponent(searchQuery.trim())}`);
+    } else {
+      navigate("/catalog");
+    }
+  };
 
   return (
-    <div className="flex flex-col min-h-[calc(100vh-56px)]">
-      {/* Hero Section - Clean, minimal, centered */}
-      <section className="relative flex-1 flex flex-col bg-card">
-        {/* Main content - Large centered typography */}
-        <div className="flex-1 flex items-center justify-center px-8">
-          <h1 className="text-[14vw] sm:text-[12vw] md:text-[10vw] lg:text-[8vw] font-bold tracking-tighter text-muted-foreground/20 leading-none select-none text-center">
-            TUNE<span className="text-foreground/15">LINK</span>
+    <div className="relative min-h-screen overflow-hidden">
+      {/* Full-viewport background video */}
+      <div className="fixed inset-0 z-0">
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="w-full h-full object-cover"
+        >
+          <source src={heroVideo} type="video/mp4" />
+        </video>
+        {/* Dark overlay for readability */}
+        <div className="absolute inset-0 bg-black/60" />
+      </div>
+
+      {/* Main content */}
+      <div className="relative z-10 min-h-screen flex flex-col items-center justify-center px-6">
+        {/* Poster Panel */}
+        <div className="w-full max-w-2xl bg-card/95 backdrop-blur-xl rounded-3xl p-8 sm:p-12 lg:p-16 shadow-2xl">
+          {/* Wordmark */}
+          <h1 className="font-display text-6xl sm:text-7xl lg:text-8xl font-bold tracking-tighter text-foreground text-center mb-4">
+            TUNELINK
           </h1>
-        </div>
-        
-        {/* Bottom scroll indicator bar */}
-        <div className="bg-primary overflow-hidden">
-          <div className="flex animate-marquee whitespace-nowrap py-2.5">
-            {[...Array(16)].map((_, i) => (
-              <span key={i} className="mx-6 text-xs font-medium text-primary-foreground flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground/60" />
-                scroll down
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* Popular Models Section */}
-      <section className="py-16 sm:py-24 bg-background">
-        <div className="max-w-4xl mx-auto px-8">
-          <div className="flex items-center justify-between mb-10">
-            <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-              Popular Models
-            </h2>
-            <Link to="/catalog">
-              <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground text-xs">
-                View all
-                <ArrowRight className="w-3 h-3" />
-              </Button>
+          {/* Headline */}
+          <p className="text-xl sm:text-2xl font-display font-semibold text-foreground text-center tracking-wide mb-2">
+            FIND. CURVE. TUNE.
+          </p>
+
+          {/* Subtext */}
+          <p className="text-sm sm:text-base text-muted-foreground text-center mb-8">
+            Pick a model, generate EQ, export anywhere.
+          </p>
+
+          {/* Search bar */}
+          <form onSubmit={handleSearch} className="mb-6">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Input
+                type="text"
+                placeholder="Search headphones or IEMs..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-12 pr-4 h-14 text-base bg-secondary/80 border-0 rounded-xl focus-visible:ring-primary"
+              />
+            </div>
+          </form>
+
+          {/* Mode toggles */}
+          <div className="flex items-center justify-center gap-2 mb-6">
+            <button
+              onClick={() => setMode("simple")}
+              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                mode === "simple"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Simple
+            </button>
+            <button
+              onClick={() => setMode("pro")}
+              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                mode === "pro"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Pro
+            </button>
+          </div>
+
+          {/* Browse catalog link */}
+          <div className="text-center">
+            <Link
+              to="/catalog"
+              className="text-sm text-muted-foreground hover:text-primary transition-colors underline underline-offset-4"
+            >
+              Browse catalog
             </Link>
           </div>
-          
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6">
-            {modelsLoading ? (
-              Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="p-4">
-                  <Skeleton className="h-4 w-3/4 mb-2" />
-                  <Skeleton className="h-3 w-1/2" />
+        </div>
+      </div>
+
+      {/* Minimal scroll indicator */}
+      <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-20">
+        <div className="flex flex-col items-center gap-2 text-white/60 animate-pulse">
+          <span className="text-xs font-medium tracking-wider uppercase">Scroll</span>
+          <ChevronDown className="w-4 h-4" />
+        </div>
+      </div>
+
+      {/* Below-fold content */}
+      <div className="relative z-10 bg-background">
+        {/* Popular Models Section */}
+        <section className="py-20 sm:py-28">
+          <div className="max-w-4xl mx-auto px-6 sm:px-8">
+            <div className="flex items-center justify-between mb-12">
+              <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
+                Getting Started
+              </h2>
+            </div>
+
+            <div className="grid sm:grid-cols-3 gap-8">
+              <div className="space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <span className="text-primary font-display font-bold">1</span>
                 </div>
-              ))
-            ) : trendingModels && trendingModels.length > 0 ? (
-              trendingModels.map((model) => (
-                <Link 
-                  key={model.id} 
-                  to={`/viewer/${model.id}`}
-                  className="group py-4 border-b border-border hover:border-primary transition-colors"
-                >
-                  <p className="font-medium text-sm text-foreground group-hover:text-primary transition-colors truncate mb-1">
-                    {model.full_name}
-                  </p>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span className="capitalize">{model.type}</span>
-                    {model.price && (
-                      <>
-                        <span className="opacity-40">·</span>
-                        <span>{model.price}</span>
-                      </>
-                    )}
-                  </div>
-                </Link>
-              ))
-            ) : (
-              <div className="col-span-full text-center py-8 text-muted-foreground">
-                <p className="text-sm">No models available</p>
+                <h3 className="font-display font-semibold text-foreground">Find Your Model</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Search our database of headphones and IEMs with frequency response data.
+                </p>
               </div>
-            )}
-          </div>
-        </div>
-      </section>
 
-      {/* CTA Section */}
-      <section className="py-16 sm:py-24 bg-card border-t border-border">
-        <div className="max-w-2xl mx-auto px-8 text-center">
-          <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-4">
-            Find your perfect sound
-          </h2>
-          <p className="text-muted-foreground mb-8 max-w-md mx-auto">
-            Browse our catalog of headphones and IEMs, compare frequency responses, and generate custom EQ presets.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Button asChild>
-              <Link to="/catalog" className="gap-2">
-                Browse Catalog
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <Link to="/explore">Explore Tunes</Link>
-            </Button>
-          </div>
-        </div>
-      </section>
+              <div className="space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <span className="text-primary font-display font-bold">2</span>
+                </div>
+                <h3 className="font-display font-semibold text-foreground">Generate EQ</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Pick a target curve and let the algorithm create your custom preset.
+                </p>
+              </div>
 
-      {/* Footer */}
-      <footer className="py-10 bg-background border-t border-border">
-        <div className="max-w-4xl mx-auto px-8">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
-            <Link to="/" className="text-sm font-semibold text-foreground">
-              TuneLink
-            </Link>
-            
-            <nav className="flex flex-wrap gap-6 text-sm text-muted-foreground">
-              <Link to="/catalog" className="hover:text-foreground transition-colors">
-                Catalog
-              </Link>
-              <Link to="/explore" className="hover:text-foreground transition-colors">
-                Explore
-              </Link>
-              <Link to="/viewer" className="hover:text-foreground transition-colors">
-                Viewer
-              </Link>
-            </nav>
+              <div className="space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <span className="text-primary font-display font-bold">3</span>
+                </div>
+                <h3 className="font-display font-semibold text-foreground">Export Anywhere</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Download for Wavelet, PowerAmp, Peace, or any parametric EQ app.
+                </p>
+              </div>
+            </div>
           </div>
-          
-          <p className="text-xs text-muted-foreground mt-8">
-            © {new Date().getFullYear()} TuneLink. Not affiliated with any headphone manufacturer.
-          </p>
-        </div>
-      </footer>
+        </section>
+
+        {/* CTA Section */}
+        <section className="py-20 sm:py-28 border-t border-border">
+          <div className="max-w-2xl mx-auto px-6 sm:px-8 text-center">
+            <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-4">
+              Ready to find your sound?
+            </h2>
+            <p className="text-muted-foreground mb-8 max-w-md mx-auto">
+              Browse our catalog of headphones and IEMs, compare frequency responses, and generate custom EQ presets.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Button asChild size="lg" className="gap-2">
+                <Link to="/catalog">
+                  Browse Catalog
+                </Link>
+              </Button>
+              <Button variant="outline" size="lg" asChild>
+                <Link to="/explore">Explore Tunes</Link>
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="py-12 border-t border-border">
+          <div className="max-w-4xl mx-auto px-6 sm:px-8">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
+              <Link to="/" className="font-display text-lg font-bold text-foreground">
+                TuneLink
+              </Link>
+
+              <nav className="flex flex-wrap gap-6 text-sm text-muted-foreground">
+                <Link to="/catalog" className="hover:text-foreground transition-colors">
+                  Catalog
+                </Link>
+                <Link to="/explore" className="hover:text-foreground transition-colors">
+                  Explore
+                </Link>
+                <Link to="/viewer" className="hover:text-foreground transition-colors">
+                  Viewer
+                </Link>
+              </nav>
+            </div>
+
+            <p className="text-xs text-muted-foreground mt-8">
+              © {new Date().getFullYear()} TuneLink. Not affiliated with any headphone manufacturer.
+            </p>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }
