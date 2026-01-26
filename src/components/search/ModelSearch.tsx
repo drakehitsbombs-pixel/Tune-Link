@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { Search, Clock, Headphones, ChevronRight, X, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Command,
@@ -257,7 +256,8 @@ function ModelResultItem({
   onToggleExpand,
   getTypeIcon,
 }: ModelResultItemProps) {
-  const hasVariants = model.fileRefs.length > 1;
+  const variantCount = model.fileRefs.length;
+  const hasVariants = variantCount > 1;
 
   return (
     <div className="relative">
@@ -272,36 +272,41 @@ function ModelResultItem({
         }}
         className="flex items-center gap-3 px-3 py-2.5 cursor-pointer"
       >
-        <span className="text-lg">{getTypeIcon(model.type)}</span>
+        {/* Left: Icon - fixed width */}
+        <span className="text-lg shrink-0 w-6 flex items-center justify-center">
+          {getTypeIcon(model.type)}
+        </span>
         
+        {/* Middle: Text stack - flexible */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="font-medium truncate">{model.fullName}</span>
-            {hasVariants && (
-              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-                {model.fileRefs.length} variants
-              </Badge>
-            )}
-          </div>
+          <p className="font-medium truncate">{model.fullName}</p>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="capitalize">{model.type}</span>
             {model.price && (
               <>
-                <span>•</span>
+                <span className="opacity-40">·</span>
                 <span>{model.price}</span>
               </>
             )}
           </div>
         </div>
 
-        {hasVariants ? (
+        {/* Right: Badge + Chevron - fixed width container */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Circular badge - only show if has variants */}
+          {hasVariants && (
+            <span className="w-5 h-5 rounded-full bg-muted/80 text-muted-foreground text-[10px] font-medium flex items-center justify-center">
+              {variantCount}
+            </span>
+          )}
+          
+          {/* Chevron */}
           <ChevronRight className={cn(
-            "w-4 h-4 text-muted-foreground transition-transform",
-            expanded && "rotate-90"
+            "w-4 h-4 text-muted-foreground transition-transform duration-150",
+            hasVariants && expanded && "rotate-90",
+            !hasVariants && "opacity-40"
           )} />
-        ) : (
-          <ChevronRight className="w-4 h-4 text-muted-foreground opacity-50" />
-        )}
+        </div>
       </CommandItem>
 
       {/* Expanded variants with parsed labels */}
