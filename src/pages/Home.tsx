@@ -149,26 +149,32 @@ export default function Home() {
             </h1>
           </div>
           
-          {/* Ticker strip - flush bottom, full width */}
-          <div 
-            className="overflow-hidden flex-shrink-0 w-full"
-            style={{ backgroundColor: '#1A4DFF' }}
-          >
-            <div className="ticker-track flex whitespace-nowrap py-2.5">
-              {/* Duplicate content for seamless loop */}
-              {[0, 1].map((set) => (
-                <div key={set} className="ticker-content flex shrink-0">
-                  {[...Array(12)].map((_, i) => (
-                    <span 
-                      key={i} 
-                      className="nav-link text-[11px] flex items-center px-6"
-                      style={{ color: '#111111' }}
-                    >
-                      scroll down
-                      <span className="mx-6 text-[8px]">•</span>
-                    </span>
-                  ))}
-                </div>
+          {/* Bottom bar - audio wave + scroll down */}
+          <div className="flex items-center justify-center gap-4 py-3 flex-shrink-0 w-full bg-primary">
+            {/* Audio wave animation */}
+            <div className="flex items-end gap-[3px] h-4">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="w-[3px] bg-primary-foreground/80 rounded-full wave-bar"
+                  style={{ animationDelay: `${i * 0.1}s` }}
+                />
+              ))}
+            </div>
+            
+            {/* Scroll down text */}
+            <span className="nav-link text-[11px] text-primary-foreground">
+              scroll down
+            </span>
+            
+            {/* Audio wave animation (mirrored) */}
+            <div className="flex items-end gap-[3px] h-4">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="w-[3px] bg-primary-foreground/80 rounded-full wave-bar"
+                  style={{ animationDelay: `${(4 - i) * 0.1}s` }}
+                />
               ))}
             </div>
           </div>
