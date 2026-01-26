@@ -27,80 +27,85 @@ export function Layout() {
 
   const isHome = location.pathname === "/";
 
+  // Don't render the global header on the home page - it has its own integrated nav
+  const showHeader = !isHome;
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Dev-only panels */}
       <PerformanceMetricsPanel />
       
-      {/* Navigation - Clean, minimal header */}
-      <header className={`fixed top-0 left-0 right-0 z-50 ${isHome ? 'bg-transparent' : 'bg-background/95 backdrop-blur-sm'}`}>
-        <nav className="flex items-center justify-between px-6 sm:px-8 py-4">
-          {/* Logo - Left */}
-          <Link 
-            to="/" 
-            className={`font-display text-sm font-semibold transition-colors ${isHome ? 'text-white hover:text-white/80' : 'text-foreground hover:text-primary'}`}
-          >
-            TuneLink
-          </Link>
+      {/* Navigation - Only show on non-home pages */}
+      {showHeader && (
+        <header className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm">
+          <nav className="flex items-center justify-between px-6 sm:px-8 py-4">
+            {/* Logo - Left */}
+            <Link 
+              to="/" 
+              className="font-display text-sm font-semibold transition-colors text-foreground hover:text-primary"
+            >
+              TuneLink
+            </Link>
 
-          {/* Desktop Nav - Center */}
-          <div className="hidden md:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                className={`text-sm transition-colors ${
-                  location.pathname === link.to 
-                    ? isHome ? "text-white font-medium" : "text-foreground font-medium"
-                    : isHome ? "text-white/70 hover:text-white" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </div>
+            {/* Desktop Nav - Center */}
+            <div className="hidden md:flex items-center gap-8">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className={`text-sm transition-colors ${
+                    location.pathname === link.to 
+                      ? "text-foreground font-medium"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
 
-          {/* Right side - Theme + User */}
-          <div className="hidden md:flex items-center gap-4">
-            <ThemeToggle />
-            <UserMenu />
-          </div>
+            {/* Right side - Theme + User */}
+            <div className="hidden md:flex items-center gap-4">
+              <ThemeToggle />
+              <UserMenu />
+            </div>
 
-          {/* Mobile Menu */}
-          <div className="flex items-center gap-2 md:hidden">
-            <ThemeToggle />
-            <UserMenu />
-            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className={`h-8 w-8 ${isHome ? 'text-white hover:bg-white/10' : ''}`}>
-                  <Menu className="w-4 h-4" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="w-72 bg-background border-l border-border/50 p-6">
-                <nav className="flex flex-col gap-1 mt-8">
-                  {navLinks.map((link) => (
-                    <Link
-                      key={link.to}
-                      to={link.to}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={`text-sm py-3 transition-colors ${
-                        location.pathname === link.to 
-                          ? "text-foreground font-medium" 
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {link.label}
-                    </Link>
-                  ))}
-                </nav>
-              </SheetContent>
-            </Sheet>
-          </div>
-        </nav>
-      </header>
+            {/* Mobile Menu */}
+            <div className="flex items-center gap-2 md:hidden">
+              <ThemeToggle />
+              <UserMenu />
+              <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+                <SheetTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <Menu className="w-4 h-4" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="right" className="w-72 bg-background border-l border-border/50 p-6">
+                  <nav className="flex flex-col gap-1 mt-8">
+                    {navLinks.map((link) => (
+                      <Link
+                        key={link.to}
+                        to={link.to}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`text-sm py-3 transition-colors ${
+                          location.pathname === link.to 
+                            ? "text-foreground font-medium" 
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {link.label}
+                      </Link>
+                    ))}
+                  </nav>
+                </SheetContent>
+              </Sheet>
+            </div>
+          </nav>
+        </header>
+      )}
 
       {/* Main Content */}
-      <main className="flex-1 pt-[56px]">
+      <main className={`flex-1 ${showHeader ? 'pt-[56px]' : ''}`}>
         <Outlet />
       </main>
     </div>

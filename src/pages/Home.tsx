@@ -5,6 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { useHeadphoneModels } from "@/hooks/useHeadphoneModels";
+import { useAuthContext } from "@/contexts/AuthContext";
+import { UserMenu } from "@/components/nav/UserMenu";
+import { ThemeToggle } from "@/components/nav/ThemeToggle";
 import heroVideo from "@/assets/hero-background.mp4";
 
 export default function Home() {
@@ -12,6 +15,7 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
   const [mode, setMode] = useState<"simple" | "pro">("simple");
   const { data: popularModels, isLoading: modelsLoading } = useHeadphoneModels("", 12);
+  const { user } = useAuthContext();
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,81 +40,133 @@ export default function Home() {
           <source src={heroVideo} type="video/mp4" />
         </video>
         {/* Dark overlay */}
-        <div className="absolute inset-0 bg-black/65" />
+        <div className="absolute inset-0 bg-black/60" />
       </div>
 
-      {/* Main content */}
-      <div className="relative z-10 min-h-screen flex flex-col items-center justify-center px-8">
-        {/* Poster Panel - reduced blur, simpler bg */}
-        <div className="w-full max-w-xl bg-card/90 rounded-2xl p-10 sm:p-14 lg:p-16">
-          {/* Wordmark - using display font */}
-          <h1 className="font-display text-7xl sm:text-8xl lg:text-[7rem] text-foreground text-center leading-none tracking-wide mb-6">
-            TUNELINK
-          </h1>
-
-          {/* Headline */}
-          <p className="font-display text-xl sm:text-2xl text-muted-foreground text-center tracking-widest mb-2">
-            FIND. CURVE. TUNE.
-          </p>
-
-          {/* Subtext */}
-          <p className="text-sm text-muted-foreground text-center mb-10">
-            Pick a model, generate EQ, export anywhere.
-          </p>
-
-          {/* Search bar - simpler styling */}
-          <form onSubmit={handleSearch} className="mb-8">
-            <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                type="text"
-                placeholder="Search headphones or IEMs..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-11 pr-4 h-12 text-sm bg-background border border-border rounded-md focus-visible:ring-primary"
-              />
+      {/* Main content - Poster Slab */}
+      <div className="relative z-10 min-h-screen flex flex-col items-center justify-center px-4 py-8">
+        {/* Poster Panel - flat, rectangular, poster-like */}
+        <div className="w-[92%] md:w-[80%] lg:w-[75%] min-h-[85vh] bg-[hsl(40_20%_96%)] dark:bg-[hsl(40_5%_12%)] rounded-lg flex flex-col">
+          
+          {/* Integrated Navigation - inside the panel */}
+          <nav className="flex items-center justify-between px-6 sm:px-10 py-6 border-b border-foreground/10">
+            {/* Left */}
+            <Link 
+              to="/catalog" 
+              className="text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
+            >
+              Catalog
+            </Link>
+            
+            {/* Center */}
+            <div className="flex items-center gap-8 sm:gap-12">
+              <Link 
+                to="/viewer" 
+                className="text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
+              >
+                Viewer
+              </Link>
+              <Link 
+                to="/explore" 
+                className="text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
+              >
+                Explore
+              </Link>
             </div>
-          </form>
+            
+            {/* Right */}
+            <div className="flex items-center gap-4 sm:gap-6">
+              <Link 
+                to="/library" 
+                className="text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
+              >
+                Library
+              </Link>
+              <div className="flex items-center gap-2">
+                <ThemeToggle />
+                {user ? (
+                  <UserMenu />
+                ) : (
+                  <Link 
+                    to="/auth" 
+                    className="text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
+                  >
+                    Sign In
+                  </Link>
+                )}
+              </div>
+            </div>
+          </nav>
 
-          {/* Mode toggles - simpler */}
-          <div className="flex items-center justify-center gap-1 mb-8">
-            <button
-              onClick={() => setMode("simple")}
-              className={`px-4 py-2 text-xs font-medium rounded-md transition-colors ${
-                mode === "simple"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Simple
-            </button>
-            <button
-              onClick={() => setMode("pro")}
-              className={`px-4 py-2 text-xs font-medium rounded-md transition-colors ${
-                mode === "pro"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Pro
-            </button>
-          </div>
+          {/* Poster Content - centered */}
+          <div className="flex-1 flex flex-col items-center justify-center px-6 sm:px-12 py-12">
+            {/* Wordmark */}
+            <h1 className="font-display text-6xl sm:text-8xl lg:text-[9rem] xl:text-[11rem] text-foreground text-center leading-[0.85] tracking-wide mb-8">
+              TUNELINK
+            </h1>
 
-          {/* Browse catalog link */}
-          <div className="text-center">
+            {/* Headline */}
+            <p className="font-display text-lg sm:text-2xl lg:text-3xl text-muted-foreground text-center tracking-[0.3em] mb-3">
+              FIND. CURVE. TUNE.
+            </p>
+
+            {/* Subtext */}
+            <p className="text-xs sm:text-sm text-muted-foreground/70 text-center mb-12 max-w-md">
+              Pick a model, generate EQ, export anywhere.
+            </p>
+
+            {/* Search bar */}
+            <form onSubmit={handleSearch} className="w-full max-w-md mb-8">
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
+                <Input
+                  type="text"
+                  placeholder="Search headphones or IEMs..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-11 pr-4 h-12 text-sm bg-background/50 border border-foreground/10 rounded-md focus-visible:ring-primary"
+                />
+              </div>
+            </form>
+
+            {/* Mode toggles */}
+            <div className="flex items-center justify-center gap-1 mb-10">
+              <button
+                onClick={() => setMode("simple")}
+                className={`px-5 py-2 text-xs tracking-wide transition-colors ${
+                  mode === "simple"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Simple
+              </button>
+              <button
+                onClick={() => setMode("pro")}
+                className={`px-5 py-2 text-xs tracking-wide transition-colors ${
+                  mode === "pro"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Pro
+              </button>
+            </div>
+
+            {/* Browse catalog link */}
             <Link
               to="/catalog"
               className="text-xs text-muted-foreground hover:text-foreground transition-colors underline underline-offset-4"
             >
-              Browse catalog
+              Browse full catalog
             </Link>
           </div>
-        </div>
-      </div>
 
-      {/* Minimal scroll indicator */}
-      <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-20">
-        <ChevronDown className="w-5 h-5 text-white/50 animate-pulse" />
+          {/* Bottom scroll hint */}
+          <div className="flex justify-center pb-6">
+            <ChevronDown className="w-4 h-4 text-muted-foreground/40 animate-pulse" />
+          </div>
+        </div>
       </div>
 
       {/* Below-fold content */}
