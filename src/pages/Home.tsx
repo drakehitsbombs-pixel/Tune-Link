@@ -149,31 +149,30 @@ export default function Home() {
             </h1>
           </div>
           
-          {/* Bottom bar - audio wave + scroll down */}
-          <div className="flex items-center justify-center gap-4 py-3 flex-shrink-0 w-full bg-primary">
-            {/* Audio wave animation */}
-            <div className="flex items-end gap-[3px] h-4">
+          {/* Bottom bar - audio wave + TUNELINK centered */}
+          <div className="flex items-center justify-center gap-3 py-2.5 flex-shrink-0 w-full bg-primary">
+            {/* Audio wave animation - left */}
+            <div className="flex items-end gap-[2px] h-3">
               {[0, 1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
-                  className="w-[3px] bg-primary-foreground/80 rounded-full wave-bar"
-                  style={{ animationDelay: `${i * 0.1}s` }}
+                  className="w-[2px] bg-primary-foreground rounded-sm wave-bar"
                 />
               ))}
             </div>
             
-            {/* Scroll down text */}
-            <span className="nav-link text-[11px] text-primary-foreground">
-              scroll down
+            {/* TUNELINK text */}
+            <span className="font-display text-[13px] tracking-[0.15em] text-primary-foreground">
+              TUNELINK
             </span>
             
-            {/* Audio wave animation (mirrored) */}
-            <div className="flex items-end gap-[3px] h-4">
+            {/* Audio wave animation - right */}
+            <div className="flex items-end gap-[2px] h-3">
               {[0, 1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
-                  className="w-[3px] bg-primary-foreground/80 rounded-full wave-bar"
-                  style={{ animationDelay: `${(4 - i) * 0.1}s` }}
+                  className="w-[2px] bg-primary-foreground rounded-sm wave-bar"
+                  style={{ animationDelay: `${0.3 + i * 0.1}s` }}
                 />
               ))}
             </div>
