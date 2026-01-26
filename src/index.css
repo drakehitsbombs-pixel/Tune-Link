@@ -138,12 +138,31 @@
 
   /* Editorial Typography System */
   
-  /* Display font for big headlines */
+  /* Display font for big headlines - condensed, heavy, poster-style */
   .font-display {
     font-family: 'Bebas Neue', 'Impact', sans-serif;
     font-weight: 400;
-    letter-spacing: 0.02em;
+    letter-spacing: -0.02em;
     text-transform: uppercase;
+    line-height: 0.85;
+  }
+
+  /* Wordmark - ultra tight, poster scale */
+  .font-wordmark {
+    font-family: 'Bebas Neue', 'Impact', sans-serif;
+    font-weight: 400;
+    letter-spacing: -0.04em;
+    text-transform: uppercase;
+    line-height: 0.8;
+  }
+
+  /* Slogan - condensed but deliberate spacing */
+  .font-slogan {
+    font-family: 'Bebas Neue', 'Impact', sans-serif;
+    font-weight: 400;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    line-height: 1;
   }
 
   h1, h2, h3, h4, h5, h6 {

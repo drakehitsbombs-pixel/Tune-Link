@@ -99,19 +99,19 @@ export default function Home() {
           </nav>
 
           {/* Poster Content - centered */}
-          <div className="flex-1 flex flex-col items-center justify-center px-6 sm:px-12 py-12">
-            {/* Wordmark */}
-            <h1 className="font-display text-6xl sm:text-8xl lg:text-[9rem] xl:text-[11rem] text-foreground text-center leading-[0.85] tracking-wide mb-8">
+          <div className="flex-1 flex flex-col items-center justify-center px-6 sm:px-12 py-8">
+            {/* Wordmark - poster scale, ultra tight */}
+            <h1 className="font-wordmark text-[4.5rem] sm:text-[7rem] md:text-[9rem] lg:text-[12rem] xl:text-[15rem] text-foreground text-center mb-4">
               TUNELINK
             </h1>
 
-            {/* Headline */}
-            <p className="font-display text-lg sm:text-2xl lg:text-3xl text-muted-foreground text-center tracking-[0.3em] mb-3">
+            {/* Slogan - condensed, deliberate spacing */}
+            <p className="font-slogan text-base sm:text-xl md:text-2xl text-muted-foreground text-center mb-2">
               FIND. CURVE. TUNE.
             </p>
 
             {/* Subtext */}
-            <p className="text-xs sm:text-sm text-muted-foreground/70 text-center mb-12 max-w-md">
+            <p className="text-xs text-muted-foreground/60 text-center mb-10 max-w-xs">
               Pick a model, generate EQ, export anywhere.
             </p>
 
