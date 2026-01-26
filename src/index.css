@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600&family=Bebas+Neue&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -137,93 +137,81 @@
   }
 
   /* Editorial Typography System */
+  
+  /* Display font for big headlines */
+  .font-display {
+    font-family: 'Bebas Neue', 'Impact', sans-serif;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Space Grotesk', system-ui, sans-serif;
-    font-weight: 600;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 500;
     color: hsl(var(--foreground));
-    line-height: 1.1;
-    letter-spacing: -0.035em;
-  }
-
-  h1 {
-    @apply text-4xl sm:text-5xl lg:text-6xl font-bold;
-    line-height: 1.05;
-    letter-spacing: -0.04em;
-  }
-
-  h2 {
-    @apply text-2xl sm:text-3xl lg:text-4xl font-semibold;
-    line-height: 1.15;
-    letter-spacing: -0.03em;
-  }
-
-  h3 {
-    @apply text-lg sm:text-xl font-semibold;
-    line-height: 1.25;
-    letter-spacing: -0.025em;
-  }
-
-  h4 {
-    @apply text-base font-semibold;
-    line-height: 1.3;
+    line-height: 1.2;
     letter-spacing: -0.02em;
   }
 
-  p {
-    @apply text-muted-foreground;
-    line-height: 1.6;
+  h1 {
+    @apply text-3xl sm:text-4xl lg:text-5xl;
+    font-weight: 600;
   }
 
-  /* Strong label text */
+  h2 {
+    @apply text-xl sm:text-2xl lg:text-3xl;
+  }
+
+  h3 {
+    @apply text-base sm:text-lg;
+  }
+
+  h4 {
+    @apply text-sm sm:text-base;
+  }
+
+  p {
+    @apply text-muted-foreground text-sm sm:text-base;
+    line-height: 1.7;
+  }
+
+  /* Section labels */
   .label {
-    @apply text-xs font-medium uppercase tracking-wider text-muted-foreground;
+    @apply text-[11px] font-medium uppercase tracking-widest text-muted-foreground;
   }
 }
 
 @layer components {
-  /* Container system - generous padding */
+  /* Container system - extra generous padding */
   .container-tight {
-    @apply max-w-2xl mx-auto px-6 sm:px-8 lg:px-10;
+    @apply max-w-xl mx-auto px-8 sm:px-10 lg:px-12;
   }
 
   .container-wide {
-    @apply max-w-5xl mx-auto px-6 sm:px-8 lg:px-10;
+    @apply max-w-4xl mx-auto px-8 sm:px-10 lg:px-12;
   }
 
   .container-full {
-    @apply max-w-6xl mx-auto px-6 sm:px-8 lg:px-10;
+    @apply max-w-5xl mx-auto px-8 sm:px-10 lg:px-12;
   }
 
-  /* Surface - use sparingly, no border by default */
+  /* Surface - minimal, no shadow */
   .surface {
-    @apply bg-card rounded-xl;
-    box-shadow: var(--shadow-md);
+    @apply bg-card rounded-lg;
   }
 
   .surface-subtle {
-    @apply bg-card/50 rounded-xl;
+    @apply bg-card/40 rounded-lg;
   }
 
-  /* Interactive surface - clean lift without glow */
+  /* Interactive surface - subtle hover only */
   .surface-interactive {
-    @apply bg-card rounded-xl transition-all duration-200 ease-out;
-    box-shadow: var(--shadow-sm);
+    @apply bg-card rounded-lg transition-colors duration-150;
   }
 
   .surface-interactive:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-lg);
-  }
-
-  .surface-interactive:active {
-    transform: translateY(0);
-    transition-duration: 100ms;
-  }
-
-  /* Text gradient - cyan accent */
-  .text-gradient {
-    @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, hsl(195 100% 55%) 0%, hsl(195 100% 45%) 100%);
+    @apply bg-card/80;
   }
 
   /* Status badges - minimal */
@@ -240,38 +228,32 @@
     color: hsl(var(--success));
   }
 
-  /* Section spacing - more generous */
+  /* Section spacing - very generous */
   .section {
-    @apply py-20 sm:py-28 lg:py-36;
+    @apply py-24 sm:py-32 lg:py-40;
   }
 
   .section-sm {
-    @apply py-14 sm:py-20;
+    @apply py-16 sm:py-24;
   }
 
   /* Divider - subtle */
   .divider {
-    @apply border-t border-border/50;
+    @apply border-t border-border/40;
   }
 }
 
 
 /* ============================================
-   CARD HOVER - Clean, no glow
+   CARD HOVER - Minimal, no transform
    ============================================ */
 
 .card-hover {
-  @apply transition-all duration-200 ease-out;
+  @apply transition-colors duration-150;
 }
 
 .card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
-}
-
-.card-hover:active {
-  transform: translateY(0);
-  transition-duration: 75ms;
+  @apply bg-card/80;
 }
 
 /* ============================================
