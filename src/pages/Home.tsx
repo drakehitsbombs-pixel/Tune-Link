@@ -84,137 +84,130 @@ export default function Home() {
       </div>
 
       {/* Main content - Poster Slab */}
-      <div className="relative z-10 min-h-screen flex flex-col items-center justify-center px-4 py-8">
-        {/* Poster Panel - flat, rectangular, poster-like */}
-        <div className="w-[92%] md:w-[80%] lg:w-[75%] min-h-[85vh] bg-[hsl(40_20%_96%)] dark:bg-[hsl(40_5%_12%)] rounded-lg flex flex-col">
+      <div className="relative z-10 min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 py-6">
+        {/* Poster Panel - compact like Naked City */}
+        <div className="w-[88%] sm:w-[85%] md:w-[80%] lg:w-[72%] aspect-[16/10] max-h-[75vh] bg-[hsl(40_15%_95%)] dark:bg-[hsl(40_5%_10%)] rounded-sm flex flex-col overflow-hidden">
           
-          {/* Integrated Navigation - inside the panel */}
-          <nav className="flex items-center justify-between px-6 sm:px-10 py-6 border-b border-foreground/10">
+          {/* Integrated Navigation - inside the panel, top */}
+          <nav className="flex items-center justify-between px-6 sm:px-8 lg:px-10 py-5 sm:py-6">
             {/* Left */}
             <Link 
               to="/catalog" 
-              className="text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
+              className="text-[11px] sm:text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
             >
               Catalog
             </Link>
             
             {/* Center */}
-            <div className="flex items-center gap-8 sm:gap-12">
+            <div className="flex items-center gap-6 sm:gap-10 lg:gap-14">
               <Link 
                 to="/viewer" 
-                className="text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
+                className="text-[11px] sm:text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
               >
                 Viewer
               </Link>
               <Link 
                 to="/explore" 
-                className="text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
+                className="text-[11px] sm:text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
               >
                 Explore
               </Link>
             </div>
             
             {/* Right */}
-            <div className="flex items-center gap-4 sm:gap-6">
+            <div className="flex items-center gap-3 sm:gap-5">
               <Link 
                 to="/library" 
-                className="text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
+                className="text-[11px] sm:text-xs tracking-wide text-primary hover:text-primary/80 transition-colors hidden sm:block"
               >
                 Library
               </Link>
-              <div className="flex items-center gap-2">
-                <ThemeToggle />
-                {user ? (
-                  <UserMenu />
-                ) : (
-                  <Link 
-                    to="/auth" 
-                    className="text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
-                  >
-                    Sign In
-                  </Link>
-                )}
-              </div>
+              <ThemeToggle />
+              {user ? (
+                <UserMenu />
+              ) : (
+                <Link 
+                  to="/auth" 
+                  className="text-[11px] sm:text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
+                >
+                  Sign In
+                </Link>
+              )}
             </div>
           </nav>
 
-          {/* Poster Content - editorial layout, not centered */}
-          <div className="flex-1 flex flex-col px-8 sm:px-12 lg:px-16 py-8">
-            
-            {/* Empty space above - pushes content down */}
-            <div className="flex-[2]" />
-            
-            {/* Wordmark - large, in middle-lower area */}
-            <h1 className="font-wordmark text-[4rem] sm:text-[6rem] md:text-[8rem] lg:text-[11rem] xl:text-[14rem] mb-3 flex items-baseline">
+          {/* Poster Content - wordmark at bottom like NKD */}
+          <div className="flex-1 flex flex-col justify-end px-6 sm:px-8 lg:px-10 pb-0">
+            {/* Wordmark - large, at bottom */}
+            <h1 className="font-wordmark text-[3.5rem] sm:text-[5rem] md:text-[7rem] lg:text-[9rem] xl:text-[11rem] flex items-baseline leading-[0.75]">
               <span className="text-foreground">TUNE</span>
-              <span className="bg-primary text-primary-foreground px-[0.08em] py-[0.02em] -ml-[0.02em]">LINK</span>
+              <span className="bg-primary text-primary-foreground px-[0.06em] py-[0.08em] -ml-[0.01em]">LINK</span>
             </h1>
-
-            {/* Slogan - restrained, beneath wordmark */}
-            <p className="font-slogan text-sm sm:text-base md:text-lg text-muted-foreground mb-1">
-              FIND. CURVE. TUNE.
-            </p>
-
-            {/* Subtext - small, muted */}
-            <p className="text-[11px] sm:text-xs text-muted-foreground/50 max-w-[280px] mb-0">
-              Pick a model, generate EQ, export anywhere.
-            </p>
-            
-            {/* Breathing space */}
-            <div className="flex-[1.5]" />
-            
-            {/* Lower section - search + controls */}
-            <div className="space-y-6 pb-4">
-              {/* Search bar - minimal */}
-              <form onSubmit={handleSearch} className="max-w-sm">
-                <div className="relative">
-                  <Search className="absolute left-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/40" />
-                  <Input
-                    type="text"
-                    placeholder="Search models..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-7 pr-3 h-9 text-xs bg-transparent border-0 border-b border-foreground/10 rounded-none focus-visible:ring-0 focus-visible:border-foreground/30 placeholder:text-muted-foreground/40"
-                  />
-                </div>
-              </form>
-              
-              {/* Mode toggle + Browse link - inline, minimal */}
-              <div className="flex items-center justify-between">
-                {/* Subtle segmented text toggle */}
-                <div className="flex items-center gap-0 text-[10px] tracking-wide">
-                  <button
-                    onClick={() => setMode("simple")}
-                    className={`px-2 py-1 transition-colors ${
-                      mode === "simple"
-                        ? "text-foreground"
-                        : "text-muted-foreground/40 hover:text-muted-foreground"
-                    }`}
-                  >
-                    Simple
-                  </button>
-                  <span className="text-muted-foreground/20">/</span>
-                  <button
-                    onClick={() => setMode("pro")}
-                    className={`px-2 py-1 transition-colors ${
-                      mode === "pro"
-                        ? "text-foreground"
-                        : "text-muted-foreground/40 hover:text-muted-foreground"
-                    }`}
-                  >
-                    Pro
-                  </button>
-                </div>
-                
-                {/* Browse catalog - small text link */}
-                <Link
-                  to="/catalog"
-                  className="text-[10px] text-muted-foreground/50 hover:text-muted-foreground transition-colors"
-                >
-                  Browse catalog →
-                </Link>
-              </div>
+          </div>
+          
+          {/* Scroll down marquee bar - at bottom edge of panel */}
+          <div className="bg-primary overflow-hidden">
+            <div className="flex animate-marquee whitespace-nowrap py-2">
+              {[...Array(16)].map((_, i) => (
+                <span key={i} className="mx-6 text-[10px] sm:text-[11px] font-medium text-primary-foreground/90 flex items-center gap-2">
+                  <span className="w-1 h-1 rounded-full bg-primary-foreground/50" />
+                  scroll down
+                </span>
+              ))}
             </div>
+          </div>
+        </div>
+        
+        {/* Minimal controls below panel */}
+        <div className="w-[88%] sm:w-[85%] md:w-[80%] lg:w-[72%] mt-6 flex items-center justify-between">
+          {/* Search bar - minimal, left aligned */}
+          <form onSubmit={handleSearch} className="max-w-[200px] sm:max-w-[280px]">
+            <div className="relative">
+              <Search className="absolute left-0 top-1/2 -translate-y-1/2 w-3 h-3 text-white/30" />
+              <Input
+                type="text"
+                placeholder="Search models..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-6 pr-2 h-8 text-[11px] bg-transparent border-0 border-b border-white/15 rounded-none text-white/80 placeholder:text-white/30 focus-visible:ring-0 focus-visible:border-white/40"
+              />
+            </div>
+          </form>
+          
+          {/* Mode toggle + Browse link */}
+          <div className="flex items-center gap-4 sm:gap-6">
+            {/* Subtle text toggle */}
+            <div className="flex items-center gap-0 text-[10px] tracking-wide">
+              <button
+                onClick={() => setMode("simple")}
+                className={`px-1.5 py-1 transition-colors ${
+                  mode === "simple"
+                    ? "text-white/80"
+                    : "text-white/30 hover:text-white/50"
+                }`}
+              >
+                Simple
+              </button>
+              <span className="text-white/20">/</span>
+              <button
+                onClick={() => setMode("pro")}
+                className={`px-1.5 py-1 transition-colors ${
+                  mode === "pro"
+                    ? "text-white/80"
+                    : "text-white/30 hover:text-white/50"
+                }`}
+              >
+                Pro
+              </button>
+            </div>
+            
+            {/* Browse catalog link */}
+            <Link
+              to="/catalog"
+              className="text-[10px] text-white/40 hover:text-white/70 transition-colors hidden sm:block"
+            >
+              Browse catalog →
+            </Link>
           </div>
         </div>
       </div>
