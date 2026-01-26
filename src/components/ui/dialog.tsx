@@ -20,6 +20,8 @@ const DialogOverlay = React.forwardRef<
     ref={ref}
     className={cn(
       "fixed inset-0 z-50 bg-black/70 backdrop-blur-sm",
+      // Prevent body scroll when open
+      "data-[state=open]:overflow-hidden",
       className,
     )}
     {...props}
@@ -35,8 +37,14 @@ const DialogContent = React.forwardRef<
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
+      onOpenAutoFocus={(e) => {
+        // Prevent auto-focus from causing scroll issues
+        e.preventDefault();
+      }}
       className={cn(
         "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-border/50 bg-card p-6 shadow-2xl rounded-2xl",
+        // Max height with internal scroll
+        "max-h-[85vh] overflow-y-auto overscroll-contain",
         className,
       )}
       {...props}
