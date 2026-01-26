@@ -33,17 +33,17 @@ export function Layout() {
       <PerformanceMetricsPanel />
       
       {/* Navigation - Clean, minimal header */}
-      <header className={`fixed top-0 left-0 right-0 z-50 ${isHome ? 'bg-card/95' : 'bg-background/95'} backdrop-blur-sm`}>
+      <header className={`fixed top-0 left-0 right-0 z-50 ${isHome ? 'bg-transparent' : 'bg-background/95 backdrop-blur-sm'}`}>
         <nav className="flex items-center justify-between px-6 sm:px-8 py-4">
           {/* Logo - Left */}
           <Link 
             to="/" 
-            className="text-sm font-semibold text-foreground hover:text-primary transition-colors"
+            className={`font-display text-sm font-semibold transition-colors ${isHome ? 'text-white hover:text-white/80' : 'text-foreground hover:text-primary'}`}
           >
             TuneLink
           </Link>
 
-          {/* Desktop Nav - Spread across */}
+          {/* Desktop Nav - Center */}
           <div className="hidden md:flex items-center gap-8">
             {navLinks.map((link) => (
               <Link
@@ -51,8 +51,8 @@ export function Layout() {
                 to={link.to}
                 className={`text-sm transition-colors ${
                   location.pathname === link.to 
-                    ? "text-foreground font-medium" 
-                    : "text-muted-foreground hover:text-foreground"
+                    ? isHome ? "text-white font-medium" : "text-foreground font-medium"
+                    : isHome ? "text-white/70 hover:text-white" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {link.label}
@@ -72,7 +72,7 @@ export function Layout() {
             <UserMenu />
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
+                <Button variant="ghost" size="icon" className={`h-8 w-8 ${isHome ? 'text-white hover:bg-white/10' : ''}`}>
                   <Menu className="w-4 h-4" />
                 </Button>
               </SheetTrigger>
