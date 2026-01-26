@@ -27,19 +27,15 @@ export const BrandLockup = memo(function BrandLockup() {
           TUNE
         </span>
         
-        {/* LINK block - tighter padding, less overlap */}
+        {/* LINK block - snug padding for balance */}
         <span 
-          className="font-wordmark bg-[hsl(var(--accent))] text-[hsl(var(--accent-ink))] select-none flex items-center justify-center"
+          className="font-wordmark bg-[hsl(var(--accent))] text-[hsl(var(--accent-ink))] select-none"
           style={{
             lineHeight: 1,
             letterSpacing: '-0.02em',
-            // Reduced overlap
-            marginLeft: '-0.03em',
-            // Tighter padding around text
-            padding: '0.06em 0.05em 0.1em 0.05em',
-            // Minimal vertical adjustment
-            marginTop: '-0.02em',
-            marginBottom: '-0.02em',
+            marginLeft: '-0.02em',
+            // Very tight, balanced padding
+            padding: '0.02em 0.04em 0.06em 0.04em',
           }}
         >
           LINK
