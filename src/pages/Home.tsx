@@ -50,7 +50,10 @@ export default function Home() {
   return (
     <div className="flex flex-col min-h-[calc(100vh-60px)]">
       {/* Hero Section - Two Column */}
-      <section className="py-16 md:py-24 lg:py-32">
+      <section className="relative py-16 md:py-24 lg:py-32 overflow-hidden">
+        {/* Accent glow for hero */}
+        <div className="bg-glow-accent" aria-hidden="true" />
+        <div className="bg-glow-accent !left-auto !right-[5%] !top-[30%] !opacity-50" aria-hidden="true" />
         <div className="container-full">
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-start">
             {/* Left Column - Headlines */}
