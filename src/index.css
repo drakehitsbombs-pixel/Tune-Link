@@ -297,9 +297,10 @@
   inset: -20%;
   z-index: -35;
   pointer-events: none;
-  animation: flow-wave-1 40s ease-in-out infinite;
+  animation: flow-wave-1 var(--bg-speed-1, 40s) ease-in-out infinite;
   will-change: transform;
   filter: blur(40px);
+  opacity: var(--bg-intensity, 1);
 }
 
 /* Layer 3: Mid wave - DARK (indigo/purple tint) */
@@ -321,9 +322,10 @@
   inset: -15%;
   z-index: -33;
   pointer-events: none;
-  animation: flow-wave-2 55s ease-in-out infinite reverse;
+  animation: flow-wave-2 var(--bg-speed-2, 55s) ease-in-out infinite reverse;
   will-change: transform;
   filter: blur(50px);
+  opacity: var(--bg-intensity, 1);
 }
 
 /* Layer 4: Accent shimmer - DARK (deep cyan accent) */
@@ -345,9 +347,10 @@
   inset: -10%;
   z-index: -31;
   pointer-events: none;
-  animation: flow-wave-3 70s ease-in-out infinite;
+  animation: flow-wave-3 var(--bg-speed-3, 70s) ease-in-out infinite;
   will-change: transform;
   filter: blur(60px);
+  opacity: var(--bg-intensity, 1);
 }
 
 /* Fluid wave animations - slow, organic, overlapping */
@@ -397,13 +400,13 @@
 }
 /* Layer 5: Noise texture overlay - DARK */
 .dark .bg-noise {
-  opacity: 0.03;
+  --base-noise: 0.03;
   mix-blend-mode: overlay;
 }
 
-/* Layer 5: Noise texture overlay - LIGHT (even more subtle) */
+/* Layer 5: Noise texture overlay - LIGHT */
 :root:not(.dark) .bg-noise {
-  opacity: 0.015;
+  --base-noise: 0.015;
   mix-blend-mode: multiply;
 }
 
@@ -412,6 +415,7 @@
   inset: 0;
   z-index: -20;
   pointer-events: none;
+  opacity: calc(var(--bg-noise, var(--base-noise, 0.03)));
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
   animation: noise-shift 12s steps(3) infinite;
 }
@@ -454,12 +458,12 @@
 
 /* Layer 7: Vignette mask - DARK */
 .dark .bg-vignette {
-  background: radial-gradient(ellipse 80% 60% at 50% 50%, transparent 20%, hsl(220 25% 3%) 100%);
+  --vignette-color: hsl(220 25% 3%);
 }
 
-/* Layer 7: Vignette mask - LIGHT (subtle edge fade) */
+/* Layer 7: Vignette mask - LIGHT */
 :root:not(.dark) .bg-vignette {
-  background: radial-gradient(ellipse 80% 60% at 50% 50%, transparent 30%, hsl(220 20% 98% / 0.8) 100%);
+  --vignette-color: hsl(220 20% 98%);
 }
 
 .bg-vignette {
@@ -467,6 +471,12 @@
   inset: 0;
   z-index: -10;
   pointer-events: none;
+  background: radial-gradient(
+    ellipse 80% 60% at 50% 50%, 
+    transparent calc(20% + (1 - var(--bg-vignette, 0.5)) * 30%), 
+    var(--vignette-color, hsl(220 25% 3%)) 100%
+  );
+  opacity: var(--bg-vignette, 0.5);
 }
 
 /* Accent glow - DARK (cool teal) */

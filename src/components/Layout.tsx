@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/nav/ThemeToggle";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { UsernameSetup } from "@/components/auth/UsernameSetup";
 import { ModelSearch } from "@/components/search/ModelSearch";
+import { BackgroundTuningPanel } from "@/components/dev/BackgroundTuningPanel";
 
 const navLinks = [
   { to: "/viewer", label: "Viewer" },
@@ -34,6 +35,9 @@ export function Layout() {
       <div className="bg-noise" aria-hidden="true" />
       <div className="bg-grid" aria-hidden="true" />
       <div className="bg-vignette" aria-hidden="true" />
+      
+      {/* Dev-only background tuning panel */}
+      <BackgroundTuningPanel />
       
       {/* Navigation */}
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/40">
