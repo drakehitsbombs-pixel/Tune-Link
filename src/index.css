@@ -5,8 +5,68 @@
 @tailwind utilities;
 
 @layer base {
+  /* Light theme - clean, airy, Nothing-inspired */
   :root {
-    /* Refined dark grayscale - slightly warmer */
+    --background: 0 0% 98%;
+    --foreground: 220 15% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 15% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 15% 15%;
+
+    /* Amber accent - slightly muted for light */
+    --primary: 38 85% 45%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 10% 94%;
+    --secondary-foreground: 220 15% 20%;
+
+    --muted: 220 10% 92%;
+    --muted-foreground: 220 10% 45%;
+
+    --accent: 38 85% 45%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Soft borders for light */
+    --border: 220 10% 88%;
+    --input: 220 10% 90%;
+    --ring: 38 85% 45%;
+
+    /* Refined radius */
+    --radius: 0.75rem;
+    --radius-lg: 1rem;
+    --radius-md: 0.5rem;
+    --radius-sm: 0.375rem;
+
+    --sidebar-background: 0 0% 99%;
+    --sidebar-foreground: 220 15% 15%;
+    --sidebar-primary: 38 85% 45%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 10% 94%;
+    --sidebar-accent-foreground: 220 15% 20%;
+    --sidebar-border: 220 10% 88%;
+    --sidebar-ring: 38 85% 45%;
+
+    /* Status colors */
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+    --warning: 45 93% 47%;
+    --warning-foreground: 220 15% 15%;
+    
+    /* Light shadows */
+    --shadow-sm: 0 1px 2px 0 hsl(220 15% 15% / 0.05);
+    --shadow-md: 0 4px 16px -4px hsl(220 15% 15% / 0.08);
+    --shadow-lg: 0 12px 32px -8px hsl(220 15% 15% / 0.12);
+    --shadow-lift: 0 16px 40px -12px hsl(220 15% 15% / 0.15);
+  }
+
+  /* Dark theme - current black UI */
+  .dark {
     --background: 0 0% 3%;
     --foreground: 0 0% 94%;
 
@@ -37,12 +97,6 @@
     --input: 0 0% 10%;
     --ring: 38 92% 50%;
 
-    /* Refined radius - slightly softer */
-    --radius: 0.75rem;
-    --radius-lg: 1rem;
-    --radius-md: 0.5rem;
-    --radius-sm: 0.375rem;
-
     --sidebar-background: 0 0% 5%;
     --sidebar-foreground: 0 0% 94%;
     --sidebar-primary: 38 92% 50%;
@@ -58,16 +112,11 @@
     --warning: 45 93% 47%;
     --warning-foreground: 0 0% 3%;
     
-    /* Clean shadows - no glow */
+    /* Dark shadows */
     --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.25);
     --shadow-md: 0 4px 16px -4px hsl(0 0% 0% / 0.35);
     --shadow-lg: 0 12px 32px -8px hsl(0 0% 0% / 0.45);
     --shadow-lift: 0 16px 40px -12px hsl(0 0% 0% / 0.5);
-  }
-
-  .dark {
-    --background: 0 0% 3%;
-    --foreground: 0 0% 94%;
   }
 }
 
@@ -208,11 +257,11 @@
 
 /* ============================================
    AMBIENT BACKGROUND SYSTEM
-   Water-like flowing gradients with cool colors
+   Water-like flowing gradients - theme aware
    ============================================ */
 
-/* Layer 1: Deep base gradient */
-.bg-ambient {
+/* Layer 1: Base gradient - DARK */
+.dark .bg-ambient {
   position: fixed;
   inset: 0;
   z-index: -40;
@@ -221,41 +270,91 @@
   background: hsl(220 25% 3%);
 }
 
-/* Layer 2: Primary flowing gradient - slow drift */
+/* Layer 1: Base gradient - LIGHT */
+:root:not(.dark) .bg-ambient,
+.bg-ambient:not(.dark *) {
+  position: fixed;
+  inset: 0;
+  z-index: -40;
+  overflow: hidden;
+  pointer-events: none;
+  background: hsl(220 20% 98%);
+}
+
+/* Ensure base positioning */
+.bg-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -40;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Layer 2: Primary flowing gradient - DARK */
+.dark .bg-flow-1 {
+  background: 
+    radial-gradient(ellipse 80% 50% at 20% 20%, hsl(200 40% 15% / 0.4) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 70% at 80% 80%, hsl(220 35% 12% / 0.35) 0%, transparent 55%);
+}
+
+/* Layer 2: Primary flowing gradient - LIGHT (pale blue/lavender) */
+:root:not(.dark) .bg-flow-1 {
+  background: 
+    radial-gradient(ellipse 80% 50% at 20% 20%, hsl(210 60% 92% / 0.6) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 70% at 80% 80%, hsl(250 40% 94% / 0.5) 0%, transparent 55%);
+}
+
 .bg-flow-1 {
   position: fixed;
   inset: 0;
   z-index: -35;
   pointer-events: none;
-  background: 
-    radial-gradient(ellipse 80% 50% at 20% 20%, hsl(200 40% 15% / 0.4) 0%, transparent 50%),
-    radial-gradient(ellipse 60% 70% at 80% 80%, hsl(220 35% 12% / 0.35) 0%, transparent 55%);
   animation: flow-drift-1 50s ease-in-out infinite;
   will-change: transform;
 }
 
-/* Layer 3: Secondary gradient - counter movement */
+/* Layer 3: Secondary gradient - DARK */
+.dark .bg-flow-2 {
+  background: 
+    radial-gradient(ellipse 70% 60% at 70% 30%, hsl(190 35% 18% / 0.3) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 50% at 30% 70%, hsl(230 30% 14% / 0.25) 0%, transparent 55%);
+}
+
+/* Layer 3: Secondary gradient - LIGHT (mint/cyan tint) */
+:root:not(.dark) .bg-flow-2 {
+  background: 
+    radial-gradient(ellipse 70% 60% at 70% 30%, hsl(170 45% 92% / 0.5) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 50% at 30% 70%, hsl(220 50% 94% / 0.4) 0%, transparent 55%);
+}
+
 .bg-flow-2 {
   position: fixed;
   inset: 0;
   z-index: -33;
   pointer-events: none;
-  background: 
-    radial-gradient(ellipse 70% 60% at 70% 30%, hsl(190 35% 18% / 0.3) 0%, transparent 50%),
-    radial-gradient(ellipse 50% 50% at 30% 70%, hsl(230 30% 14% / 0.25) 0%, transparent 55%);
   animation: flow-drift-2 65s ease-in-out infinite reverse;
   will-change: transform;
 }
 
-/* Layer 4: Tertiary accent - subtle shimmer */
+/* Layer 4: Tertiary accent - DARK */
+.dark .bg-flow-3 {
+  background: 
+    radial-gradient(ellipse 40% 35% at 50% 50%, hsl(210 40% 20% / 0.15) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 40% at 15% 45%, hsl(195 30% 16% / 0.2) 0%, transparent 50%);
+}
+
+/* Layer 4: Tertiary accent - LIGHT (very subtle lavender/rose) */
+:root:not(.dark) .bg-flow-3 {
+  background: 
+    radial-gradient(ellipse 40% 35% at 50% 50%, hsl(240 50% 95% / 0.4) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 40% at 15% 45%, hsl(200 45% 93% / 0.35) 0%, transparent 50%);
+}
+
 .bg-flow-3 {
   position: fixed;
   inset: 0;
   z-index: -31;
   pointer-events: none;
-  background: 
-    radial-gradient(ellipse 40% 35% at 50% 50%, hsl(210 40% 20% / 0.15) 0%, transparent 60%),
-    radial-gradient(ellipse 55% 40% at 15% 45%, hsl(195 30% 16% / 0.2) 0%, transparent 50%);
   animation: flow-drift-3 80s ease-in-out infinite;
   will-change: transform;
 }
@@ -309,15 +408,24 @@
   }
 }
 
-/* Layer 5: Noise texture overlay - subtle grain */
+/* Layer 5: Noise texture overlay - DARK */
+.dark .bg-noise {
+  opacity: 0.03;
+  mix-blend-mode: overlay;
+}
+
+/* Layer 5: Noise texture overlay - LIGHT (even more subtle) */
+:root:not(.dark) .bg-noise {
+  opacity: 0.015;
+  mix-blend-mode: multiply;
+}
+
 .bg-noise {
   position: fixed;
   inset: 0;
   z-index: -20;
   pointer-events: none;
-  opacity: 0.03;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-  mix-blend-mode: overlay;
   animation: noise-shift 12s steps(3) infinite;
 }
 
@@ -333,37 +441,63 @@
   }
 }
 
-/* Layer 6: Grid overlay - faint structure */
+/* Layer 6: Grid overlay - DARK */
+.dark .bg-grid {
+  background-image: 
+    linear-gradient(to right, hsl(210 30% 30% / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(210 30% 30% / 0.04) 1px, transparent 1px);
+}
+
+/* Layer 6: Grid overlay - LIGHT (very faint) */
+:root:not(.dark) .bg-grid {
+  background-image: 
+    linear-gradient(to right, hsl(220 20% 70% / 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(220 20% 70% / 0.08) 1px, transparent 1px);
+}
+
 .bg-grid {
   position: fixed;
   inset: 0;
   z-index: -15;
   pointer-events: none;
-  background-image: 
-    linear-gradient(to right, hsl(210 30% 30% / 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, hsl(210 30% 30% / 0.04) 1px, transparent 1px);
   background-size: 80px 80px;
   mask-image: radial-gradient(ellipse 90% 70% at 50% 40%, black 0%, transparent 70%);
   -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 40%, black 0%, transparent 70%);
 }
 
-/* Layer 7: Vignette mask - fades edges */
+/* Layer 7: Vignette mask - DARK */
+.dark .bg-vignette {
+  background: radial-gradient(ellipse 80% 60% at 50% 50%, transparent 20%, hsl(220 25% 3%) 100%);
+}
+
+/* Layer 7: Vignette mask - LIGHT (subtle edge fade) */
+:root:not(.dark) .bg-vignette {
+  background: radial-gradient(ellipse 80% 60% at 50% 50%, transparent 30%, hsl(220 20% 98% / 0.8) 100%);
+}
+
 .bg-vignette {
   position: fixed;
   inset: 0;
   z-index: -10;
   pointer-events: none;
-  background: radial-gradient(ellipse 80% 60% at 50% 50%, transparent 20%, hsl(220 25% 3%) 100%);
 }
 
-/* Accent glow for hero sections - cool teal */
+/* Accent glow - DARK (cool teal) */
+.dark .bg-glow-accent {
+  background: radial-gradient(ellipse at center, hsl(190 50% 25% / 0.12) 0%, transparent 70%);
+}
+
+/* Accent glow - LIGHT (warm amber, very subtle) */
+:root:not(.dark) .bg-glow-accent {
+  background: radial-gradient(ellipse at center, hsl(38 80% 70% / 0.08) 0%, transparent 70%);
+}
+
 .bg-glow-accent {
   position: absolute;
   width: 700px;
   height: 500px;
   top: 5%;
   left: 5%;
-  background: radial-gradient(ellipse at center, hsl(190 50% 25% / 0.12) 0%, transparent 70%);
   filter: blur(80px);
   pointer-events: none;
   animation: glow-pulse-cool 10s ease-in-out infinite;
