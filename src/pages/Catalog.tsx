@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { 
   Search, 
   Headphones, 
@@ -28,16 +29,68 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useModelSearch, type SearchableModel } from "@/hooks/useModelSearch";
-import { useHeadphoneBrands, useHeadphoneModelCount, useIndexMetadata, useSyncSquiglink } from "@/hooks/useHeadphoneModels";
+import { supabase } from "@/integrations/supabase/client";
+import { useIndexMetadata, useSyncSquiglink } from "@/hooks/useHeadphoneModels";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
+// Types
+interface CatalogModel {
+  id: string;
+  brand: string;
+  model: string;
+  displayName: string;
+  type: string;
+  price: string | null;
+  shopLink: string | null;
+  reviewScore: string | null;
+  reviewLink: string | null;
+  fileRefs: string[];
+  suffixLabels: string[];
+}
+
 // Virtual list configuration
 const ITEMS_PER_PAGE = 50;
+
+// Normalize string for comparison
+function normalize(s: string): string {
+  return s.trim().toLowerCase();
+}
+
+// Fetch ALL models from database
+function useAllCatalogModels() {
+  return useQuery({
+    queryKey: ["catalog-all-models"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("headphone_models")
+        .select("*")
+        .order("full_name", { ascending: true });
+      
+      if (error) throw error;
+      
+      // Transform to CatalogModel
+      return (data || []).map((row): CatalogModel => ({
+        id: row.id,
+        brand: row.brand_name,
+        model: row.model_name,
+        displayName: row.full_name,
+        type: row.type || "unknown",
+        price: row.price,
+        shopLink: row.shop_link,
+        reviewScore: row.review_score,
+        reviewLink: row.review_link,
+        fileRefs: row.file_refs || [],
+        suffixLabels: row.suffix_labels || [],
+      }));
+    },
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
 
 export default function Catalog() {
   const navigate = useNavigate();
@@ -45,32 +98,112 @@ export default function Catalog() {
   const [brandFilter, setBrandFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
-  const [variantDialog, setVariantDialog] = useState<SearchableModel | null>(null);
+  const [variantDialog, setVariantDialog] = useState<CatalogModel | null>(null);
   const [showDevPanel, setShowDevPanel] = useState(false);
+  const [lastClickedId, setLastClickedId] = useState<string | null>(null);
 
-  // Fetch brands for filter dropdown
-  const { data: brands, isLoading: brandsLoading } = useHeadphoneBrands();
-  const { data: totalCount } = useHeadphoneModelCount();
+  // Fetch ALL models (single source of truth)
+  const { data: models = [], isLoading } = useAllCatalogModels();
   const { data: indexMeta } = useIndexMetadata();
   const syncMutation = useSyncSquiglink();
 
-  // Use model search with higher limit
-  const { results, isLoading, totalModels } = useModelSearch(searchQuery, { limit: 2000 });
+  // Derive unique brands from models (single source of truth)
+  const brands = useMemo(() => {
+    const uniqueBrands = [...new Set(models.map(m => m.brand))];
+    return uniqueBrands.sort((a, b) => a.localeCompare(b));
+  }, [models]);
 
-  // Filter results by brand and type
+  // Derive unique types from models
+  const types = useMemo(() => {
+    const uniqueTypes = [...new Set(models.map(m => m.type).filter(t => t && t !== "unknown"))];
+    return uniqueTypes.sort();
+  }, [models]);
+
+  // Filter models with proper normalization
   const filteredResults = useMemo(() => {
-    let filtered = results.map(r => r.model);
+    let filtered = [...models];
     
+    // Brand filter (case-insensitive, trimmed)
     if (brandFilter && brandFilter !== "all") {
-      filtered = filtered.filter(m => m.brandName === brandFilter);
+      const normalizedBrandFilter = normalize(brandFilter);
+      filtered = filtered.filter(m => normalize(m.brand) === normalizedBrandFilter);
     }
     
+    // Type filter (only filter if user explicitly chose a type)
     if (typeFilter && typeFilter !== "all") {
-      filtered = filtered.filter(m => m.type === typeFilter);
+      const normalizedTypeFilter = normalize(typeFilter);
+      // Only filter if model has a type AND it matches
+      // Don't drop models with missing/unknown type unless filtering
+      filtered = filtered.filter(m => {
+        if (!m.type || m.type === "unknown") return false;
+        return normalize(m.type) === normalizedTypeFilter;
+      });
+    }
+    
+    // Search filter (case-insensitive, matches brand OR model OR displayName)
+    if (searchQuery.trim()) {
+      const normalizedSearch = normalize(searchQuery);
+      filtered = filtered.filter(m => 
+        normalize(m.brand).includes(normalizedSearch) ||
+        normalize(m.model).includes(normalizedSearch) ||
+        normalize(m.displayName).includes(normalizedSearch)
+      );
     }
     
     return filtered;
-  }, [results, brandFilter, typeFilter]);
+  }, [models, brandFilter, typeFilter, searchQuery]);
+
+  // Debug info for dev panel
+  const debugInfo = useMemo(() => {
+    if (!showDevPanel) return null;
+    
+    let filterExplanation = "";
+    let testFiltered = [...models];
+    
+    // Track which filter removes results
+    if (brandFilter !== "all") {
+      const normalizedBrandFilter = normalize(brandFilter);
+      const beforeCount = testFiltered.length;
+      testFiltered = testFiltered.filter(m => normalize(m.brand) === normalizedBrandFilter);
+      if (testFiltered.length === 0 && beforeCount > 0) {
+        filterExplanation = `Brand filter "${brandFilter}" removed all results. No models have brand matching "${normalizedBrandFilter}".`;
+      }
+    }
+    
+    if (!filterExplanation && typeFilter !== "all") {
+      const normalizedTypeFilter = normalize(typeFilter);
+      const beforeCount = testFiltered.length;
+      testFiltered = testFiltered.filter(m => m.type && m.type !== "unknown" && normalize(m.type) === normalizedTypeFilter);
+      if (testFiltered.length === 0 && beforeCount > 0) {
+        filterExplanation = `Type filter "${typeFilter}" removed all results.`;
+      }
+    }
+    
+    if (!filterExplanation && searchQuery.trim()) {
+      const beforeCount = testFiltered.length;
+      const normalizedSearch = normalize(searchQuery);
+      testFiltered = testFiltered.filter(m => 
+        normalize(m.brand).includes(normalizedSearch) ||
+        normalize(m.model).includes(normalizedSearch) ||
+        normalize(m.displayName).includes(normalizedSearch)
+      );
+      if (testFiltered.length === 0 && beforeCount > 0) {
+        filterExplanation = `Search "${searchQuery}" removed all results.`;
+      }
+    }
+    
+    return {
+      totalModels: models.length,
+      uniqueBrands: brands.length,
+      selectedBrand: brandFilter,
+      selectedType: typeFilter,
+      searchQuery: searchQuery || "(none)",
+      filteredCount: filteredResults.length,
+      first5: filteredResults.slice(0, 5).map(m => `${m.brand} - ${m.model}`),
+      filterExplanation,
+      lastClickedId,
+    };
+  }, [showDevPanel, models, brands, brandFilter, typeFilter, searchQuery, filteredResults, lastClickedId]);
 
   // Paginate results
   const paginatedResults = useMemo(() => {
@@ -86,7 +219,8 @@ export default function Catalog() {
     setPage(1);
   }, [searchQuery, brandFilter, typeFilter]);
 
-  const handleModelSelect = useCallback((model: SearchableModel) => {
+  const handleModelSelect = useCallback((model: CatalogModel) => {
+    setLastClickedId(model.id);
     if (model.fileRefs.length > 1) {
       setVariantDialog(model);
     } else {
@@ -94,7 +228,7 @@ export default function Catalog() {
     }
   }, [navigate]);
 
-  const handleVariantSelect = useCallback((model: SearchableModel, variantIndex: number) => {
+  const handleVariantSelect = useCallback((model: CatalogModel, variantIndex: number) => {
     setVariantDialog(null);
     navigate(`/viewer/${model.id}?variant=${variantIndex}`);
   }, [navigate]);
@@ -144,18 +278,18 @@ export default function Catalog() {
         </div>
         <p className="text-muted-foreground">
           <Database className="w-4 h-4 inline mr-1" />
-          <span className="font-medium">{totalCount?.toLocaleString() || "..."}</span> models in database
+          <span className="font-medium">{models.length.toLocaleString()}</span> models in database
         </p>
       </div>
 
       {/* Dev Panel */}
-      {isDev && showDevPanel && (
+      {isDev && showDevPanel && debugInfo && (
         <Card className="mb-6 border-amber-500/50 bg-amber-500/5">
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-semibold text-amber-500 flex items-center gap-2">
                 <Bug className="w-4 h-4" />
-                Debug Info
+                Debug Panel
               </h3>
               <Button 
                 size="sm" 
@@ -171,22 +305,24 @@ export default function Catalog() {
                 Sync Now
               </Button>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
+            
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mb-4">
               <div>
-                <p className="text-muted-foreground">Total in DB</p>
-                <p className="font-mono font-bold">{totalCount?.toLocaleString() || "0"}</p>
+                <p className="text-muted-foreground">Total Models Loaded</p>
+                <p className="font-mono font-bold text-lg">{debugInfo.totalModels.toLocaleString()}</p>
               </div>
               <div>
-                <p className="text-muted-foreground">Brands</p>
-                <p className="font-mono font-bold">{brands?.length || 0}</p>
+                <p className="text-muted-foreground">Unique Brands</p>
+                <p className="font-mono font-bold text-lg">{debugInfo.uniqueBrands}</p>
               </div>
               <div>
-                <p className="text-muted-foreground">Search Results</p>
-                <p className="font-mono font-bold">{results.length}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground">Filtered</p>
-                <p className="font-mono font-bold">{filteredResults.length}</p>
+                <p className="text-muted-foreground">Filtered Count</p>
+                <p className={cn(
+                  "font-mono font-bold text-lg",
+                  debugInfo.filteredCount === 0 && "text-red-500"
+                )}>
+                  {debugInfo.filteredCount.toLocaleString()}
+                </p>
               </div>
               <div>
                 <p className="text-muted-foreground">Sync Status</p>
@@ -200,6 +336,51 @@ export default function Catalog() {
                 </p>
               </div>
             </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm mb-4 p-3 rounded-md bg-background/50">
+              <div>
+                <p className="text-muted-foreground">Selected Brand</p>
+                <p className="font-mono">{debugInfo.selectedBrand}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Selected Type</p>
+                <p className="font-mono">{debugInfo.selectedType}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Search Query</p>
+                <p className="font-mono">{debugInfo.searchQuery}</p>
+              </div>
+            </div>
+
+            {/* First 5 filtered items */}
+            <div className="text-sm mb-3">
+              <p className="text-muted-foreground mb-1">First 5 Filtered Items:</p>
+              {debugInfo.first5.length > 0 ? (
+                <ul className="font-mono text-xs space-y-1">
+                  {debugInfo.first5.map((item, i) => (
+                    <li key={i} className="text-green-500">✓ {item}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-red-400 text-xs">No items match current filters</p>
+              )}
+            </div>
+
+            {/* Filter explanation */}
+            {debugInfo.filteredCount === 0 && debugInfo.filterExplanation && (
+              <div className="p-2 rounded bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
+                <strong>Why 0 results:</strong> {debugInfo.filterExplanation}
+              </div>
+            )}
+
+            {/* Last clicked ID */}
+            {debugInfo.lastClickedId && (
+              <div className="mt-3 text-xs">
+                <span className="text-muted-foreground">Last clicked ID: </span>
+                <code className="bg-secondary px-1 rounded">{debugInfo.lastClickedId}</code>
+              </div>
+            )}
+
             {indexMeta?.sync_error && (
               <p className="text-xs text-red-400 mt-2">Error: {indexMeta.sync_error}</p>
             )}
@@ -235,15 +416,15 @@ export default function Catalog() {
           )}
         </div>
 
-        {/* Brand Filter */}
+        {/* Brand Filter - derived from models */}
         <Select value={brandFilter} onValueChange={setBrandFilter}>
           <SelectTrigger className="w-full sm:w-[200px]">
             <Filter className="w-4 h-4 mr-2" />
             <SelectValue placeholder="All Brands" />
           </SelectTrigger>
           <SelectContent className="max-h-[300px]">
-            <SelectItem value="all">All Brands</SelectItem>
-            {brands?.map((brand) => (
+            <SelectItem value="all">All Brands ({brands.length})</SelectItem>
+            {brands.map((brand) => (
               <SelectItem key={brand} value={brand}>
                 {brand}
               </SelectItem>
@@ -258,10 +439,11 @@ export default function Catalog() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Types</SelectItem>
-            <SelectItem value="iem">IEM</SelectItem>
-            <SelectItem value="headphone">Headphone</SelectItem>
-            <SelectItem value="earbud">Earbud</SelectItem>
-            <SelectItem value="tws">TWS</SelectItem>
+            {types.map((type) => (
+              <SelectItem key={type} value={type}>
+                {type.toUpperCase()}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
 
@@ -311,9 +493,9 @@ export default function Catalog() {
                     {getTypeIcon(model.type)}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium truncate">{model.fullName}</p>
+                    <p className="font-medium truncate">{model.displayName}</p>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <span className="capitalize">{model.type}</span>
+                      <span className="capitalize">{model.type !== "unknown" ? model.type : "—"}</span>
                       {model.price && (
                         <>
                           <span>•</span>
@@ -374,33 +556,31 @@ export default function Catalog() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Select Variant</DialogTitle>
+            <DialogDescription>
+              {variantDialog?.displayName} has {variantDialog?.fileRefs.length} measurement variants
+            </DialogDescription>
           </DialogHeader>
           {variantDialog && (
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground mb-4">
-                {variantDialog.fullName} has {variantDialog.fileRefs.length} measurement variants:
-              </p>
-              <ScrollArea className="max-h-[300px]">
-                <div className="space-y-2">
-                  {variantDialog.fileRefs.map((fileRef, idx) => {
-                    const label = variantDialog.suffixLabels[idx] || fileRef;
-                    return (
-                      <Button
-                        key={idx}
-                        variant="outline"
-                        className="w-full justify-start h-auto py-3"
-                        onClick={() => handleVariantSelect(variantDialog, idx)}
-                      >
-                        <span className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-xs mr-3">
-                          {idx + 1}
-                        </span>
-                        <span className="truncate">{label || `Variant ${idx + 1}`}</span>
-                      </Button>
-                    );
-                  })}
-                </div>
-              </ScrollArea>
-            </div>
+            <ScrollArea className="max-h-[300px]">
+              <div className="space-y-2">
+                {variantDialog.fileRefs.map((fileRef, idx) => {
+                  const label = variantDialog.suffixLabels[idx] || fileRef;
+                  return (
+                    <Button
+                      key={idx}
+                      variant="outline"
+                      className="w-full justify-start h-auto py-3"
+                      onClick={() => handleVariantSelect(variantDialog, idx)}
+                    >
+                      <span className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-xs mr-3">
+                        {idx + 1}
+                      </span>
+                      <span className="truncate">{label || `Variant ${idx + 1}`}</span>
+                    </Button>
+                  );
+                })}
+              </div>
+            </ScrollArea>
           )}
         </DialogContent>
       </Dialog>
