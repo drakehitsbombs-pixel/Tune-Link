@@ -84,41 +84,41 @@ export default function Home() {
       </div>
 
       {/* Main content - Poster Slab */}
-      <div className="relative z-10 min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 py-6">
-        {/* Poster Panel - compact like Naked City */}
-        <div className="w-[88%] sm:w-[85%] md:w-[80%] lg:w-[72%] aspect-[16/10] max-h-[75vh] bg-[hsl(40_15%_95%)] dark:bg-[hsl(40_5%_10%)] rounded-sm flex flex-col overflow-hidden">
+      <div className="relative z-10 min-h-screen flex flex-col items-center justify-center px-3 sm:px-5 py-4">
+        {/* Poster Panel - compact, editorial proportions */}
+        <div className="w-[92%] sm:w-[88%] md:w-[82%] lg:w-[75%] aspect-[16/10] max-h-[72vh] bg-card rounded-[2px] flex flex-col overflow-hidden">
           
-          {/* Integrated Navigation - inside the panel, top */}
-          <nav className="flex items-center justify-between px-6 sm:px-8 lg:px-10 py-5 sm:py-6">
+          {/* Integrated Navigation - tight top padding */}
+          <nav className="flex items-center justify-between px-5 sm:px-7 lg:px-8 py-3 sm:py-4">
             {/* Left */}
             <Link 
               to="/catalog" 
-              className="text-[11px] sm:text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
+              className="nav-link text-primary hover:text-primary/70 transition-colors"
             >
               Catalog
             </Link>
             
             {/* Center */}
-            <div className="flex items-center gap-6 sm:gap-10 lg:gap-14">
+            <div className="flex items-center gap-8 sm:gap-12 lg:gap-16">
               <Link 
                 to="/viewer" 
-                className="text-[11px] sm:text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
+                className="nav-link text-primary hover:text-primary/70 transition-colors"
               >
                 Viewer
               </Link>
               <Link 
                 to="/explore" 
-                className="text-[11px] sm:text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
+                className="nav-link text-primary hover:text-primary/70 transition-colors"
               >
                 Explore
               </Link>
             </div>
             
             {/* Right */}
-            <div className="flex items-center gap-3 sm:gap-5">
+            <div className="flex items-center gap-4 sm:gap-6">
               <Link 
                 to="/library" 
-                className="text-[11px] sm:text-xs tracking-wide text-primary hover:text-primary/80 transition-colors hidden sm:block"
+                className="nav-link text-primary hover:text-primary/70 transition-colors hidden sm:block"
               >
                 Library
               </Link>
@@ -128,7 +128,7 @@ export default function Home() {
               ) : (
                 <Link 
                   to="/auth" 
-                  className="text-[11px] sm:text-xs tracking-wide text-primary hover:text-primary/80 transition-colors"
+                  className="nav-link text-primary hover:text-primary/70 transition-colors"
                 >
                   Sign In
                 </Link>
@@ -136,20 +136,20 @@ export default function Home() {
             </div>
           </nav>
 
-          {/* Poster Content - wordmark at bottom like NKD */}
-          <div className="flex-1 flex flex-col justify-end px-6 sm:px-8 lg:px-10 pb-0">
-            {/* Wordmark - large, at bottom */}
-            <h1 className="font-wordmark text-[3.5rem] sm:text-[5rem] md:text-[7rem] lg:text-[9rem] xl:text-[11rem] flex items-baseline leading-[0.75]">
+          {/* Poster Content - wordmark anchored bottom-left with crop */}
+          <div className="flex-1 relative overflow-hidden">
+            {/* Wordmark - positioned to crop at edges */}
+            <h1 className="font-wordmark text-[4.5rem] sm:text-[7rem] md:text-[10rem] lg:text-[13rem] xl:text-[16rem] absolute bottom-0 left-4 sm:left-6 lg:left-8 leading-[0.75] -mb-[0.08em] flex items-baseline">
               <span className="text-foreground">TUNE</span>
-              <span className="bg-primary text-primary-foreground px-[0.06em] py-[0.08em] -ml-[0.01em]">LINK</span>
+              <span className="bg-primary text-primary-foreground px-[0.05em] py-[0.12em]">LINK</span>
             </h1>
           </div>
           
-          {/* Scroll down marquee bar - at bottom edge of panel */}
-          <div className="bg-primary overflow-hidden">
-            <div className="flex animate-marquee whitespace-nowrap py-2">
-              {[...Array(16)].map((_, i) => (
-                <span key={i} className="mx-6 text-[10px] sm:text-[11px] font-medium text-primary-foreground/90 flex items-center gap-2">
+          {/* Scroll down marquee bar */}
+          <div className="bg-primary overflow-hidden flex-shrink-0">
+            <div className="flex animate-marquee whitespace-nowrap py-1.5 sm:py-2">
+              {[...Array(20)].map((_, i) => (
+                <span key={i} className="mx-5 sm:mx-6 nav-link text-[10px] sm:text-[11px] text-primary-foreground/80 flex items-center gap-2">
                   <span className="w-1 h-1 rounded-full bg-primary-foreground/50" />
                   scroll down
                 </span>
