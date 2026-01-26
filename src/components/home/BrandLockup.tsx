@@ -27,19 +27,19 @@ export const BrandLockup = memo(function BrandLockup() {
           TUNE
         </span>
         
-        {/* LINK block - aligned to baseline with deliberate overlap */}
+        {/* LINK block - tighter padding, less overlap */}
         <span 
           className="font-wordmark bg-[hsl(var(--accent))] text-[hsl(var(--accent-ink))] select-none flex items-center justify-center"
           style={{
             lineHeight: 1,
             letterSpacing: '-0.02em',
-            // Proportional overlap: -0.08em scales with font size
-            marginLeft: '-0.08em',
-            // Padding creates the block effect, proportional to font
-            padding: '0.12em 0.1em 0.18em 0.1em',
-            // Slight vertical offset to align cap-height visually
-            marginTop: '-0.06em',
-            marginBottom: '-0.06em',
+            // Reduced overlap
+            marginLeft: '-0.03em',
+            // Tighter padding around text
+            padding: '0.06em 0.05em 0.1em 0.05em',
+            // Minimal vertical adjustment
+            marginTop: '-0.02em',
+            marginBottom: '-0.02em',
           }}
         >
           LINK
