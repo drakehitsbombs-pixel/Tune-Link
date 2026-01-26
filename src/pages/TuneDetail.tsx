@@ -11,16 +11,16 @@ import {
   Globe,
   Link2,
   Lock,
-  User,
   Loader2,
   Trash2,
-  Compass
+  Download,
+  Heart,
+  Bookmark,
+  Sliders
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Separator } from "@/components/ui/separator";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -66,7 +66,7 @@ export default function TuneDetail() {
     try {
       await navigator.clipboard.writeText(url);
       setShareCopied(true);
-      toast.success("Link copied to clipboard!");
+      toast.success("Link copied!");
       setTimeout(() => setShareCopied(false), 2000);
     } catch {
       toast.error("Failed to copy link");
@@ -80,7 +80,7 @@ export default function TuneDetail() {
       .join("\n");
     try {
       await navigator.clipboard.writeText(text);
-      toast.success("Filters copied to clipboard!");
+      toast.success("Filters copied!");
     } catch {
       toast.error("Failed to copy");
     }
@@ -99,7 +99,7 @@ export default function TuneDetail() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
+      <div className="flex items-center justify-center min-h-[60vh]">
         <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
       </div>
     );
@@ -107,8 +107,8 @@ export default function TuneDetail() {
 
   if (error || !tune) {
     return (
-      <div className="container max-w-2xl py-16 text-center">
-        <h1 className="text-2xl font-bold mb-4">Tune not found</h1>
+      <div className="container max-w-2xl py-20 text-center">
+        <h1 className="text-2xl font-display font-bold mb-4">Tune not found</h1>
         <p className="text-muted-foreground mb-6">
           This tune may be private or doesn't exist.
         </p>
@@ -127,212 +127,187 @@ export default function TuneDetail() {
     ? targets[tune.target_id].name
     : null;
 
-  const visibilityLabels = {
-    private: { icon: <Lock className="w-3 h-3" />, label: "Private" },
-    unlisted: { icon: <Link2 className="w-3 h-3" />, label: "Unlisted" },
-    public: { icon: <Globe className="w-3 h-3" />, label: "Public" },
+  const visibilityConfig = {
+    private: { icon: <Lock className="w-3.5 h-3.5" />, label: "Private", color: "text-muted-foreground" },
+    unlisted: { icon: <Link2 className="w-3.5 h-3.5" />, label: "Unlisted", color: "text-muted-foreground" },
+    public: { icon: <Globe className="w-3.5 h-3.5" />, label: "Public", color: "text-green-500" },
   };
 
   return (
-    <div className="container max-w-4xl py-6 space-y-6">
-      {/* Back button */}
-      <Button variant="ghost" size="sm" asChild>
-        <Link to="/" className="gap-2">
+    <div className="container max-w-3xl py-6 space-y-8">
+      {/* Back navigation */}
+      <Button variant="ghost" size="sm" asChild className="gap-2 -ml-2">
+        <Link to="/">
           <ArrowLeft className="w-4 h-4" />
           Back
         </Link>
       </Button>
 
-      {/* Header */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold">{tune.title}</h1>
-              <Badge variant="outline" className="gap-1">
-                {visibilityLabels[tune.visibility].icon}
-                {visibilityLabels[tune.visibility].label}
-              </Badge>
-            </div>
-            
-            {tune.description && (
-              <p className="text-muted-foreground">{tune.description}</p>
-            )}
-          </div>
-
-          {/* Actions */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-            {/* Visibility controls for owner */}
-            {isOwner && <VisibilityControls tune={tune} />}
-
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={handleShare}>
-                {shareCopied ? (
-                  <Check className="w-4 h-4 mr-2 text-green-500" />
-                ) : (
-                  <Share2 className="w-4 h-4 mr-2" />
-                )}
-                Share
-              </Button>
-              
-              {isOwner && (
-                <Button variant="outline" size="sm" onClick={() => setEditModalOpen(true)}>
-                  <Settings className="w-4 h-4 mr-2" />
-                  Edit
-                </Button>
-              )}
+      {/* Hero Section */}
+      <div className="space-y-6">
+        {/* Title and visibility */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl md:text-4xl font-display font-bold tracking-tight">
+              {tune.title}
+            </h1>
+            <div className={`flex items-center gap-1 ${visibilityConfig[tune.visibility].color}`}>
+              {visibilityConfig[tune.visibility].icon}
             </div>
           </div>
+
+          {tune.description && (
+            <p className="text-muted-foreground text-lg">{tune.description}</p>
+          )}
         </div>
 
-        {/* Public indicator with link to Explore */}
-        {tune.visibility === "public" && (
-          <Link
-            to="/explore"
-            className="inline-flex items-center gap-1.5 text-xs text-green-600 hover:text-green-700 transition-colors"
-          >
-            <Compass className="w-3 h-3" />
-            Listed on Explore
-          </Link>
-        )}
-
-        {/* Creator info */}
-        {tune.owner && (
-          <Link
-            to={`/u/${tune.owner.username}`}
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <Avatar className="w-5 h-5">
-              <AvatarImage src={tune.owner.avatar_url || undefined} />
-              <AvatarFallback className="text-xs">
-                {tune.owner.username[0].toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-            <span>{tune.owner.display_name || tune.owner.username}</span>
-            <span className="text-muted-foreground/50">•</span>
-            <span className="text-muted-foreground/70">
-              {formatDistanceToNow(new Date(tune.created_at), { addSuffix: true })}
-            </span>
-          </Link>
-        )}
-
-        {/* Fork attribution */}
-        {tune.forked_from_tune_id && (
-          <ForkAttribution forkedFromTuneId={tune.forked_from_tune_id} />
-        )}
-
-        {/* Social actions */}
-        <div className="flex items-center gap-4">
-          <TuneActions tune={tune} showCounts />
-        </div>
-      </div>
-
-      <Separator />
-
-      {/* Model and settings */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Headphone Model
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-2">
-              <Headphones className="w-5 h-5 text-primary" />
-              <span className="font-medium">{modelName}</span>
-            </div>
-            {model && (
-              <Button variant="link" size="sm" className="px-0 mt-1" asChild>
-                <Link to={`/model/${model.id}`}>View model →</Link>
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Settings
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="flex flex-wrap gap-2">
-              <Badge variant="secondary">{tune.mode === "pro" ? "Pro Mode" : "Simple Mode"}</Badge>
-              <Badge variant="outline">Smoothing: {tune.smoothing}</Badge>
-              <Badge variant="outline">Channel: {tune.channel.toUpperCase()}</Badge>
-            </div>
-            {targetName && (
-              <div className="text-sm text-muted-foreground">
-                Target: {targetName}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Goal tags */}
-      {tune.goal_tags.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {tune.goal_tags.map((tag) => (
-            <Badge key={tag} className="gap-1">
-              {getGoalLabel(tag)}
-            </Badge>
-          ))}
-        </div>
-      )}
-
-      {/* EQ Filters */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>EQ Filters ({tune.filters.length} bands)</CardTitle>
-          <div className="flex gap-2">
-            <Button variant="ghost" size="sm" onClick={handleCopyFilters}>
-              <Copy className="w-4 h-4 mr-2" />
-              Copy
+        {/* Model info - prominent */}
+        <div className="flex items-center gap-3 py-4 px-5 bg-secondary/50 rounded-2xl">
+          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
+            <Headphones className="w-6 h-6 text-primary" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="font-medium truncate">{modelName}</p>
+            <p className="text-sm text-muted-foreground">
+              {targetName && `Target: ${targetName} • `}
+              {tune.mode === "pro" ? "Pro Mode" : "Simple Mode"}
+            </p>
+          </div>
+          {model && (
+            <Button variant="ghost" size="sm" asChild className="text-primary">
+              <Link to={`/model/${model.id}`}>View →</Link>
             </Button>
-            <TuneExportDropdown filters={tune.filters} tuneName={tune.title} />
-          </div>
-        </CardHeader>
-        <CardContent>
-          <TuneFiltersDisplay filters={tune.filters} />
-        </CardContent>
-      </Card>
+          )}
+        </div>
 
-      {/* Danger zone for owner */}
+        {/* Creator row */}
+        {tune.owner && (
+          <div className="flex items-center justify-between">
+            <Link
+              to={`/u/${tune.owner.username}`}
+              className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+            >
+              <Avatar className="w-10 h-10">
+                <AvatarImage src={tune.owner.avatar_url || undefined} />
+                <AvatarFallback className="text-sm bg-secondary">
+                  {tune.owner.username[0].toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <p className="font-medium text-sm">
+                  {tune.owner.display_name || tune.owner.username}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {formatDistanceToNow(new Date(tune.created_at), { addSuffix: true })}
+                </p>
+              </div>
+            </Link>
+
+            {/* Fork attribution */}
+            {tune.forked_from_tune_id && (
+              <ForkAttribution forkedFromTuneId={tune.forked_from_tune_id} />
+            )}
+          </div>
+        )}
+
+        {/* Goal tags */}
+        {tune.goal_tags.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {tune.goal_tags.map((tag) => (
+              <Badge key={tag} variant="secondary" className="rounded-xl">
+                {getGoalLabel(tag)}
+              </Badge>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Graph Preview Placeholder */}
+      <div className="aspect-[16/9] bg-secondary/30 rounded-2xl flex items-center justify-center border border-border/50">
+        <div className="text-center text-muted-foreground">
+          <Sliders className="w-10 h-10 mx-auto mb-2 opacity-50" />
+          <p className="text-sm">EQ Graph Preview</p>
+          <p className="text-xs opacity-70">{tune.filters.length} bands</p>
+        </div>
+      </div>
+
+      {/* Action Buttons Row */}
+      <div className="flex flex-wrap items-center gap-3">
+        {/* Social actions */}
+        <TuneActions tune={tune} showCounts />
+
+        <div className="flex-1" />
+
+        {/* Export actions */}
+        <Button variant="outline" size="sm" onClick={handleCopyFilters} className="rounded-xl gap-2">
+          <Copy className="w-4 h-4" />
+          Copy
+        </Button>
+        <TuneExportDropdown filters={tune.filters} tuneName={tune.title} />
+        <Button variant="outline" size="sm" onClick={handleShare} className="rounded-xl gap-2">
+          {shareCopied ? (
+            <Check className="w-4 h-4 text-green-500" />
+          ) : (
+            <Share2 className="w-4 h-4" />
+          )}
+          Share
+        </Button>
+      </div>
+
+      {/* EQ Filters Detail */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display font-semibold">EQ Filters</h2>
+          <span className="text-sm text-muted-foreground">{tune.filters.length} bands</span>
+        </div>
+        <div className="bg-secondary/30 rounded-2xl p-4">
+          <TuneFiltersDisplay filters={tune.filters} />
+        </div>
+      </div>
+
+      {/* Settings info */}
+      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+        <Badge variant="outline" className="rounded-lg">Smoothing: {tune.smoothing}</Badge>
+        <Badge variant="outline" className="rounded-lg">Channel: {tune.channel.toUpperCase()}</Badge>
+      </div>
+
+      {/* Owner controls */}
       {isOwner && (
-        <Card className="border-destructive/50">
-          <CardHeader>
-            <CardTitle className="text-destructive">Danger Zone</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive" size="sm">
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Delete Tune
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete this tune?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This action cannot be undone. The tune "{tune.title}" will be permanently deleted.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={handleDelete}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  >
-                    Delete
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </CardContent>
-        </Card>
+        <div className="pt-6 border-t border-border/50 space-y-4">
+          <div className="flex items-center gap-3">
+            <VisibilityControls tune={tune} />
+            <Button variant="outline" size="sm" onClick={() => setEditModalOpen(true)} className="rounded-xl gap-2">
+              <Settings className="w-4 h-4" />
+              Edit
+            </Button>
+          </div>
+
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl gap-2">
+                <Trash2 className="w-4 h-4" />
+                Delete Tune
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete this tune?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This action cannot be undone. "{tune.title}" will be permanently deleted.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="rounded-xl">Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleDelete}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-xl"
+                >
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       )}
 
       {/* Edit modal */}
