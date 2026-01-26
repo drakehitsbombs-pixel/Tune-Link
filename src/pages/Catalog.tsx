@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -45,7 +44,9 @@ interface CatalogModel {
   model: string;
   displayName: string;
   type: string;
-  price: string | null;
+  priceRaw: string | null;
+  priceDisplay: string | null;
+  priceValue: number | null;
   shopLink: string | null;
   reviewScore: string | null;
   reviewLink: string | null;
@@ -61,6 +62,42 @@ function normalize(s: string): string {
   return s.trim().toLowerCase();
 }
 
+// Parse price from raw string
+function parsePrice(priceRaw: string | null): { priceDisplay: string | null; priceValue: number | null } {
+  if (!priceRaw) {
+    return { priceDisplay: null, priceValue: null };
+  }
+  
+  const trimmed = priceRaw.trim();
+  
+  // Check for invalid/placeholder values
+  const invalidPatterns = ["??", "???", "priceless", "n/a", "na", "tba", "tbd", "discontinued", "unknown", ""];
+  if (invalidPatterns.some(p => trimmed.toLowerCase() === p || trimmed.toLowerCase().includes("?"))) {
+    return { priceDisplay: null, priceValue: null };
+  }
+  
+  // Check if it starts with $ (valid price)
+  if (trimmed.startsWith("$")) {
+    // Extract numeric value: remove $ and commas
+    const numericStr = trimmed.replace(/[$,]/g, "");
+    const numericValue = parseFloat(numericStr);
+    
+    if (!isNaN(numericValue) && numericValue > 0) {
+      return { priceDisplay: trimmed, priceValue: numericValue };
+    }
+  }
+  
+  // Try to parse as plain number
+  const numericStr = trimmed.replace(/[,]/g, "");
+  const numericValue = parseFloat(numericStr);
+  if (!isNaN(numericValue) && numericValue > 0) {
+    return { priceDisplay: `$${numericValue.toLocaleString()}`, priceValue: numericValue };
+  }
+  
+  // Invalid price format
+  return { priceDisplay: null, priceValue: null };
+}
+
 // Fetch ALL models from database
 function useAllCatalogModels() {
   return useQuery({
@@ -73,20 +110,26 @@ function useAllCatalogModels() {
       
       if (error) throw error;
       
-      // Transform to CatalogModel
-      return (data || []).map((row): CatalogModel => ({
-        id: row.id,
-        brand: row.brand_name,
-        model: row.model_name,
-        displayName: row.full_name,
-        type: row.type || "unknown",
-        price: row.price,
-        shopLink: row.shop_link,
-        reviewScore: row.review_score,
-        reviewLink: row.review_link,
-        fileRefs: row.file_refs || [],
-        suffixLabels: row.suffix_labels || [],
-      }));
+      // Transform to CatalogModel with price parsing
+      return (data || []).map((row): CatalogModel => {
+        const { priceDisplay, priceValue } = parsePrice(row.price);
+        
+        return {
+          id: row.id,
+          brand: row.brand_name,
+          model: row.model_name,
+          displayName: row.full_name,
+          type: row.type || "unknown",
+          priceRaw: row.price,
+          priceDisplay,
+          priceValue,
+          shopLink: row.shop_link,
+          reviewScore: row.review_score,
+          reviewLink: row.review_link,
+          fileRefs: row.file_refs || [],
+          suffixLabels: row.suffix_labels || [],
+        };
+      });
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -100,7 +143,7 @@ export default function Catalog() {
   const [page, setPage] = useState(1);
   const [variantDialog, setVariantDialog] = useState<CatalogModel | null>(null);
   const [showDevPanel, setShowDevPanel] = useState(false);
-  const [lastClickedId, setLastClickedId] = useState<string | null>(null);
+  const [lastClickedModel, setLastClickedModel] = useState<CatalogModel | null>(null);
 
   // Fetch ALL models (single source of truth)
   const { data: models = [], isLoading } = useAllCatalogModels();
@@ -132,8 +175,6 @@ export default function Catalog() {
     // Type filter (only filter if user explicitly chose a type)
     if (typeFilter && typeFilter !== "all") {
       const normalizedTypeFilter = normalize(typeFilter);
-      // Only filter if model has a type AND it matches
-      // Don't drop models with missing/unknown type unless filtering
       filtered = filtered.filter(m => {
         if (!m.type || m.type === "unknown") return false;
         return normalize(m.type) === normalizedTypeFilter;
@@ -166,7 +207,7 @@ export default function Catalog() {
       const beforeCount = testFiltered.length;
       testFiltered = testFiltered.filter(m => normalize(m.brand) === normalizedBrandFilter);
       if (testFiltered.length === 0 && beforeCount > 0) {
-        filterExplanation = `Brand filter "${brandFilter}" removed all results. No models have brand matching "${normalizedBrandFilter}".`;
+        filterExplanation = `Brand filter "${brandFilter}" removed all results.`;
       }
     }
     
@@ -201,9 +242,9 @@ export default function Catalog() {
       filteredCount: filteredResults.length,
       first5: filteredResults.slice(0, 5).map(m => `${m.brand} - ${m.model}`),
       filterExplanation,
-      lastClickedId,
+      lastClickedModel,
     };
-  }, [showDevPanel, models, brands, brandFilter, typeFilter, searchQuery, filteredResults, lastClickedId]);
+  }, [showDevPanel, models, brands, brandFilter, typeFilter, searchQuery, filteredResults, lastClickedModel]);
 
   // Paginate results
   const paginatedResults = useMemo(() => {
@@ -220,7 +261,7 @@ export default function Catalog() {
   }, [searchQuery, brandFilter, typeFilter]);
 
   const handleModelSelect = useCallback((model: CatalogModel) => {
-    setLastClickedId(model.id);
+    setLastClickedModel(model);
     if (model.fileRefs.length > 1) {
       setVariantDialog(model);
     } else {
@@ -352,6 +393,31 @@ export default function Catalog() {
               </div>
             </div>
 
+            {/* Selected Model Info */}
+            {debugInfo.lastClickedModel && (
+              <div className="p-3 rounded-md bg-primary/10 border border-primary/30 mb-4">
+                <p className="text-sm font-medium text-primary mb-2">Last Clicked Model:</p>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+                  <div>
+                    <span className="text-muted-foreground">ID:</span>
+                    <code className="ml-1 bg-secondary px-1 rounded text-[10px]">{debugInfo.lastClickedModel.id.slice(0, 8)}...</code>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Name:</span>
+                    <span className="ml-1">{debugInfo.lastClickedModel.displayName}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Variants (fileRefs.length):</span>
+                    <span className="ml-1 font-bold text-primary">{debugInfo.lastClickedModel.fileRefs.length}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Price Raw:</span>
+                    <span className="ml-1">{debugInfo.lastClickedModel.priceRaw || "(null)"}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* First 5 filtered items */}
             <div className="text-sm mb-3">
               <p className="text-muted-foreground mb-1">First 5 Filtered Items:</p>
@@ -370,14 +436,6 @@ export default function Catalog() {
             {debugInfo.filteredCount === 0 && debugInfo.filterExplanation && (
               <div className="p-2 rounded bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
                 <strong>Why 0 results:</strong> {debugInfo.filterExplanation}
-              </div>
-            )}
-
-            {/* Last clicked ID */}
-            {debugInfo.lastClickedId && (
-              <div className="mt-3 text-xs">
-                <span className="text-muted-foreground">Last clicked ID: </span>
-                <code className="bg-secondary px-1 rounded">{debugInfo.lastClickedId}</code>
               </div>
             )}
 
@@ -485,34 +543,29 @@ export default function Catalog() {
             {paginatedResults.map((model) => (
               <Card
                 key={model.id}
-                className="glass-card card-interactive cursor-pointer group"
+                className="glass-card card-interactive cursor-pointer group relative"
                 onClick={() => handleModelSelect(model)}
               >
+                {/* Variants Badge - Top Right */}
+                {model.fileRefs.length > 1 && (
+                  <div className="absolute top-3 right-3 z-10 flex items-center justify-center min-w-[28px] h-[28px] px-2 rounded-full text-xs font-semibold bg-neutral-800/90 text-white border border-neutral-700">
+                    {model.fileRefs.length}
+                  </div>
+                )}
+                
                 <CardContent className="p-4 flex items-center gap-4">
                   <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center shrink-0 text-muted-foreground group-hover:text-foreground transition-colors">
                     {getTypeIcon(model.type)}
                   </div>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 pr-6">
                     <p className="font-medium truncate">{model.displayName}</p>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <span className="capitalize">{model.type !== "unknown" ? model.type : "—"}</span>
-                      {model.price && (
-                        <>
-                          <span>•</span>
-                          <span>{model.price}</span>
-                        </>
-                      )}
-                      {model.fileRefs.length > 1 && (
-                        <>
-                          <span>•</span>
-                          <Badge variant="secondary" className="text-[10px] px-1 py-0">
-                            {model.fileRefs.length} variants
-                          </Badge>
-                        </>
-                      )}
+                      <span>•</span>
+                      <span>{model.priceDisplay || "—"}</span>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-muted-foreground opacity-50 group-hover:opacity-100 transition-opacity" />
+                  <ChevronRight className="w-4 h-4 text-muted-foreground opacity-50 group-hover:opacity-100 transition-opacity shrink-0" />
                 </CardContent>
               </Card>
             ))}
