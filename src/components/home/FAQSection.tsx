@@ -38,21 +38,23 @@ const faqs = [
 
 export function FAQSection() {
   return (
-    <section id="faq" className="py-20">
+    <section id="faq" className="section">
       <div className="container-tight">
         <div className="text-center mb-16">
-          <h2 className="font-display text-3xl sm:text-4xl font-bold mb-4">
-            Frequently asked questions
-          </h2>
+          <h2 className="mb-4">Frequently asked questions</h2>
         </div>
         
-        <Accordion type="single" collapsible className="w-full">
+        <Accordion type="single" collapsible className="w-full space-y-3">
           {faqs.map((faq, index) => (
-            <AccordionItem key={index} value={`item-${index}`} className="border-border">
-              <AccordionTrigger className="text-left font-medium hover:text-primary">
+            <AccordionItem 
+              key={index} 
+              value={`item-${index}`} 
+              className="surface px-6 border-0"
+            >
+              <AccordionTrigger className="text-left font-medium hover:text-primary py-5 hover:no-underline">
                 {faq.question}
               </AccordionTrigger>
-              <AccordionContent className="text-muted-foreground">
+              <AccordionContent className="text-muted-foreground pb-5 leading-relaxed">
                 {faq.answer}
               </AccordionContent>
             </AccordionItem>

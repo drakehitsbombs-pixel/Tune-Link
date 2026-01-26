@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Search, Zap, Target, Download, Headphones, Sparkles, Ear } from "lucide-react";
+import { Search, Zap, Target, Download, Headphones, Sparkles, Ear, ArrowRight } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,6 @@ const howItWorks = [
 ];
 
 export default function Home() {
-  // Fetch some popular models from the database
   const { data: popularModels, isLoading: modelsLoading } = useHeadphoneModels("", 6);
 
   const getTypeIcon = (type: string) => {
@@ -36,17 +35,17 @@ export default function Home() {
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
-      <section className="py-12 md:py-20 px-4">
+      <section className="py-16 md:py-24 lg:py-28">
         <div className="container-tight text-center">
-          <h1 className="font-display text-3xl md:text-5xl font-bold mb-5 leading-tight">
+          <h1 className="mb-6">
             Find your headphone.{" "}
             <span className="text-gradient">See the curve.</span>
             <br />
             Generate EQ in one click.
           </h1>
           
-          {/* Big Search Bar with Autocomplete */}
-          <div className="relative max-w-xl mx-auto mt-8 mb-10">
+          {/* Search Bar */}
+          <div className="relative max-w-xl mx-auto mt-10 mb-14">
             <ModelSearch 
               placeholder="Search for a headphone model..."
               size="lg"
@@ -55,61 +54,51 @@ export default function Home() {
           </div>
 
           {/* Mode Selection Cards */}
-          <div className="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto">
-            <Link to="/viewer?mode=simple">
-              <Card className="glass-card card-interactive cursor-pointer group h-full">
-                <CardHeader className="pb-3">
-                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-all duration-200">
-                    <Sparkles className="w-6 h-6 text-primary" />
-                  </div>
-                  <CardTitle className="text-xl">Simple Mode</CardTitle>
-                  <CardDescription>Recommended for most users</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">
-                    Pick a goal, generate EQ, and export. No technical knowledge required.
-                  </p>
-                </CardContent>
-              </Card>
+          <div className="grid md:grid-cols-2 gap-6 lg:gap-8 max-w-2xl mx-auto">
+            <Link to="/viewer?mode=simple" className="block">
+              <div className="surface surface-interactive p-8 h-full text-left">
+                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-5">
+                  <Sparkles className="w-5 h-5 text-primary" />
+                </div>
+                <h3 className="mb-2">Simple Mode</h3>
+                <p className="text-sm text-muted-foreground mb-4">Recommended for most users</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Pick a goal, generate EQ, and export. No technical knowledge required.
+                </p>
+              </div>
             </Link>
 
-            <Link to="/viewer?mode=pro">
-              <Card className="glass-card card-interactive cursor-pointer group h-full">
-                <CardHeader className="pb-3">
-                  <div className="w-12 h-12 rounded-lg bg-secondary flex items-center justify-center mb-3 group-hover:bg-secondary/80 transition-all duration-200">
-                    <Zap className="w-6 h-6 text-foreground" />
-                  </div>
-                  <CardTitle className="text-xl">Pro Mode</CardTitle>
-                  <CardDescription>For advanced users</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">
-                    Full control over targets, smoothing, band count, and more.
-                  </p>
-                </CardContent>
-              </Card>
+            <Link to="/viewer?mode=pro" className="block">
+              <div className="surface surface-interactive p-8 h-full text-left">
+                <div className="w-12 h-12 rounded-xl bg-secondary flex items-center justify-center mb-5">
+                  <Zap className="w-5 h-5 text-foreground" />
+                </div>
+                <h3 className="mb-2">Pro Mode</h3>
+                <p className="text-sm text-muted-foreground mb-4">For advanced users</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Full control over targets, smoothing, band count, and more.
+                </p>
+              </div>
             </Link>
           </div>
         </div>
       </section>
 
       {/* How it Works */}
-      <section className="py-14 bg-card/30">
+      <section className="section-sm bg-card/30">
         <div className="container-wide">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-center mb-10">
-            How it works
-          </h2>
-          <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+          <h2 className="text-center mb-12">How it works</h2>
+          <div className="grid md:grid-cols-3 gap-10 max-w-4xl mx-auto">
             {howItWorks.map((step, index) => (
               <div key={step.title} className="text-center">
-                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4 relative">
-                  <step.icon className="w-7 h-7 text-primary" />
-                  <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-primary text-primary-foreground text-sm font-bold flex items-center justify-center">
+                <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-5 relative">
+                  <step.icon className="w-6 h-6 text-primary" />
+                  <span className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-primary text-primary-foreground text-sm font-bold flex items-center justify-center">
                     {index + 1}
                   </span>
                 </div>
-                <h3 className="font-display font-semibold text-lg mb-2">{step.title}</h3>
-                <p className="text-muted-foreground text-sm">{step.description}</p>
+                <h3 className="mb-2">{step.title}</h3>
+                <p className="text-muted-foreground text-sm leading-relaxed">{step.description}</p>
               </div>
             ))}
           </div>
@@ -117,60 +106,54 @@ export default function Home() {
       </section>
 
       {/* Popular Models */}
-      <section className="py-14">
+      <section className="section-sm">
         <div className="container-wide">
           <div className="flex items-center justify-between mb-10">
-            <h2 className="font-display text-2xl md:text-3xl font-bold">
-              Popular models
-            </h2>
+            <h2>Popular models</h2>
             <Link to="/catalog">
-              <Button variant="ghost" size="sm">
-                View all models →
+              <Button variant="ghost" size="sm" className="gap-2">
+                View all models
+                <ArrowRight className="w-4 h-4" />
               </Button>
             </Link>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl mx-auto">
             {modelsLoading ? (
-              // Loading skeletons
               Array.from({ length: 6 }).map((_, i) => (
-                <Card key={i} className="glass-card">
-                  <CardContent className="p-4 flex items-center gap-4">
-                    <Skeleton className="w-10 h-10 rounded-lg" />
-                    <div className="flex-1">
-                      <Skeleton className="h-4 w-3/4 mb-2" />
-                      <Skeleton className="h-3 w-1/2" />
-                    </div>
-                  </CardContent>
-                </Card>
+                <div key={i} className="surface p-5 flex items-center gap-4">
+                  <Skeleton className="w-11 h-11 rounded-xl" />
+                  <div className="flex-1">
+                    <Skeleton className="h-4 w-3/4 mb-2" />
+                    <Skeleton className="h-3 w-1/2" />
+                  </div>
+                </div>
               ))
             ) : popularModels && popularModels.length > 0 ? (
               popularModels.map((model) => (
                 <Link key={model.id} to={`/viewer/${model.id}`}>
-                  <Card className="glass-card card-interactive cursor-pointer">
-                    <CardContent className="p-4 flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center shrink-0">
-                        {getTypeIcon(model.type)}
+                  <div className="surface surface-interactive p-5 flex items-center gap-4">
+                    <div className="w-11 h-11 rounded-xl bg-secondary flex items-center justify-center shrink-0">
+                      {getTypeIcon(model.type)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-foreground truncate">{model.full_name}</p>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                        <span className="capitalize">{model.type}</span>
+                        {model.price && (
+                          <>
+                            <span>•</span>
+                            <span>{model.price}</span>
+                          </>
+                        )}
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-medium truncate">{model.full_name}</p>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <span className="capitalize">{model.type}</span>
-                          {model.price && (
-                            <>
-                              <span>•</span>
-                              <span>{model.price}</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </div>
                 </Link>
               ))
             ) : (
-              <div className="col-span-full text-center py-8 text-muted-foreground">
-                <Headphones className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p>No models available yet.</p>
+              <div className="col-span-full text-center py-12 text-muted-foreground">
+                <Headphones className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <p className="font-medium text-foreground mb-1">No models available yet.</p>
                 <p className="text-sm">Sync the Squiglink index from the admin panel.</p>
               </div>
             )}
@@ -179,12 +162,12 @@ export default function Home() {
       </section>
 
       {/* Footer */}
-      <footer className="py-8 border-t border-border">
-        <div className="container-wide text-center">
-          <p className="text-sm text-muted-foreground">
+      <footer className="py-12 bg-card/30 mt-auto">
+        <div className="container-full text-center">
+          <p className="text-sm text-muted-foreground mb-2">
             TuneLink is not affiliated with any headphone manufacturer. Frequency response data is sourced from community measurements.
           </p>
-          <p className="text-xs text-muted-foreground mt-2">
+          <p className="text-xs text-muted-foreground">
             © 2025 TuneLink. All rights reserved.
           </p>
         </div>

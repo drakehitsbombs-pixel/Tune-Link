@@ -20,10 +20,10 @@ const testimonials = [
 
 export function TestimonialsSection() {
   return (
-    <section className="py-20 bg-card/30">
+    <section className="section bg-card/20">
       <div className="container-wide">
         <div className="text-center mb-16">
-          <p className="text-muted-foreground text-lg mb-4">
+          <p className="text-lg text-muted-foreground mb-6">
             Trusted by listeners who want better sound without the headache.
           </p>
           <div className="flex items-center justify-center gap-1">
@@ -33,21 +33,25 @@ export function TestimonialsSection() {
           </div>
         </div>
         
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-3 gap-6 lg:gap-8">
           {testimonials.map((testimonial, index) => (
-            <div key={index} className="glass-card p-6">
-              <p className="text-foreground mb-6 leading-relaxed">
+            <div 
+              key={index} 
+              className="surface p-8 animate-fade-in"
+              style={{ animationDelay: `${index * 0.1}s` }}
+            >
+              <p className="text-foreground mb-8 leading-relaxed text-lg">
                 "{testimonial.quote}"
               </p>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+              <div className="flex items-center gap-4">
+                <div className="w-11 h-11 rounded-full bg-primary/15 flex items-center justify-center">
                   <span className="text-primary font-semibold">
                     {testimonial.name.charAt(0)}
                   </span>
                 </div>
                 <div>
-                  <p className="font-medium text-sm">{testimonial.name}</p>
-                  <p className="text-xs text-muted-foreground">{testimonial.gear}</p>
+                  <p className="font-medium">{testimonial.name}</p>
+                  <p className="text-sm text-muted-foreground">{testimonial.gear}</p>
                 </div>
               </div>
             </div>
