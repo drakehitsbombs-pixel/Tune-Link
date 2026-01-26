@@ -3,7 +3,7 @@ import { Search, ChevronDown, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useHeadphoneModels } from "@/hooks/useHeadphoneModels";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { UserMenu } from "@/components/nav/UserMenu";
@@ -14,8 +14,20 @@ export default function Home() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [mode, setMode] = useState<"simple" | "pro">("simple");
+  const [videoLoaded, setVideoLoaded] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const { data: popularModels, isLoading: modelsLoading } = useHeadphoneModels("", 12);
   const { user } = useAuthContext();
+
+  // Check for reduced motion preference
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(mediaQuery.matches);
+    
+    const handler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mediaQuery.addEventListener("change", handler);
+    return () => mediaQuery.removeEventListener("change", handler);
+  }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,19 +40,47 @@ export default function Home() {
 
   return (
     <div className="relative min-h-screen overflow-hidden">
-      {/* Full-viewport background video */}
+      {/* Full-viewport background with video/fallback */}
       <div className="fixed inset-0 z-0">
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="w-full h-full object-cover"
-        >
-          <source src={heroVideo} type="video/mp4" />
-        </video>
-        {/* Dark overlay */}
-        <div className="absolute inset-0 bg-black/60" />
+        {/* Static fallback - always present */}
+        <div className="absolute inset-0 bg-gradient-to-br from-[hsl(200_15%_12%)] via-[hsl(210_10%_8%)] to-[hsl(220_15%_6%)]" />
+        
+        {/* Video - lazy loaded, respects reduced motion */}
+        {!prefersReducedMotion && (
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            onLoadedData={() => setVideoLoaded(true)}
+            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
+              videoLoaded ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <source src={heroVideo} type="video/mp4" />
+          </video>
+        )}
+        
+        {/* Dark overlay - heavier for panel dominance */}
+        <div className="absolute inset-0 bg-black/70" />
+        
+        {/* Vignette effect */}
+        <div 
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: "radial-gradient(ellipse at center, transparent 0%, transparent 40%, rgba(0,0,0,0.4) 100%)"
+          }}
+        />
+        
+        {/* Subtle film grain overlay */}
+        <div 
+          className="absolute inset-0 pointer-events-none opacity-[0.03] mix-blend-overlay"
+          style={{
+            backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+            backgroundRepeat: "repeat",
+            backgroundSize: "150px 150px"
+          }}
+        />
       </div>
 
       {/* Main content - Poster Slab */}
