@@ -40,12 +40,12 @@ export default function Home() {
 
   return (
     <div className="relative min-h-screen overflow-hidden">
-      {/* Full-viewport background with video/fallback */}
+      {/* Full-bleed background video - texture only, blurred, darkened */}
       <div className="fixed inset-0 z-0">
-        {/* Static fallback - always present */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[hsl(200_15%_12%)] via-[hsl(210_10%_8%)] to-[hsl(220_15%_6%)]" />
+        {/* Static fallback */}
+        <div className="absolute inset-0 bg-[hsl(210_15%_8%)]" />
         
-        {/* Video - lazy loaded, respects reduced motion */}
+        {/* Video - blurred texture */}
         {!prefersReducedMotion && (
           <video
             autoPlay
@@ -53,43 +53,32 @@ export default function Home() {
             muted
             playsInline
             onLoadedData={() => setVideoLoaded(true)}
-            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
-              videoLoaded ? "opacity-100" : "opacity-0"
+            className={`absolute inset-0 w-full h-full object-cover blur-sm scale-105 transition-opacity duration-1000 ${
+              videoLoaded ? "opacity-60" : "opacity-0"
             }`}
           >
             <source src={heroVideo} type="video/mp4" />
           </video>
         )}
         
-        {/* Dark overlay - heavier for panel dominance */}
-        <div className="absolute inset-0 bg-black/70" />
-        
-        {/* Vignette effect */}
-        <div 
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background: "radial-gradient(ellipse at center, transparent 0%, transparent 40%, rgba(0,0,0,0.4) 100%)"
-          }}
-        />
-        
-        {/* Subtle film grain overlay */}
-        <div 
-          className="absolute inset-0 pointer-events-none opacity-[0.03] mix-blend-overlay"
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
-            backgroundRepeat: "repeat",
-            backgroundSize: "150px 150px"
-          }}
-        />
+        {/* Dark overlay */}
+        <div className="absolute inset-0 bg-black/50" />
       </div>
 
-      {/* Main content - Poster Slab */}
-      <div className="relative z-10 min-h-screen flex flex-col items-center justify-center px-3 sm:px-5 py-4">
-        {/* Poster Panel - compact, editorial proportions */}
-        <div className="w-[92%] sm:w-[88%] md:w-[82%] lg:w-[75%] aspect-[16/10] max-h-[72vh] bg-card rounded-[2px] flex flex-col overflow-hidden">
-          
-          {/* Integrated Navigation - tight top padding */}
-          <nav className="flex items-center justify-between px-5 sm:px-7 lg:px-8 py-3 sm:py-4">
+      {/* Hero section */}
+      <div className="relative z-10 min-h-screen flex items-center justify-center p-4 sm:p-6">
+        {/* Hero Panel - 84vw × 78vh, 18px radius */}
+        <div 
+          className="relative bg-card overflow-hidden flex flex-col"
+          style={{
+            width: '84vw',
+            height: '78vh',
+            maxWidth: '1400px',
+            borderRadius: '18px',
+          }}
+        >
+          {/* Navigation - small, at top */}
+          <nav className="flex items-center justify-between px-6 sm:px-8 lg:px-10 py-4 sm:py-5 flex-shrink-0">
             {/* Left */}
             <Link 
               to="/catalog" 
@@ -99,7 +88,7 @@ export default function Home() {
             </Link>
             
             {/* Center */}
-            <div className="flex items-center gap-8 sm:gap-12 lg:gap-16">
+            <div className="flex items-center gap-8 sm:gap-14">
               <Link 
                 to="/viewer" 
                 className="nav-link text-primary hover:text-primary/70 transition-colors"
@@ -115,7 +104,7 @@ export default function Home() {
             </div>
             
             {/* Right */}
-            <div className="flex items-center gap-4 sm:gap-6">
+            <div className="flex items-center gap-5 sm:gap-6">
               <Link 
                 to="/library" 
                 className="nav-link text-primary hover:text-primary/70 transition-colors hidden sm:block"
@@ -136,78 +125,40 @@ export default function Home() {
             </div>
           </nav>
 
-          {/* Poster Content - wordmark anchored bottom-left with crop */}
-          <div className="flex-1 relative overflow-hidden">
-            {/* Wordmark - positioned to crop at edges */}
-            <h1 className="font-wordmark text-[4.5rem] sm:text-[7rem] md:text-[10rem] lg:text-[13rem] xl:text-[16rem] absolute bottom-0 left-4 sm:left-6 lg:left-8 leading-[0.75] -mb-[0.08em] flex items-baseline">
-              <span className="text-foreground">TUNE</span>
-              <span className="bg-primary text-primary-foreground px-[0.05em] py-[0.12em]">LINK</span>
+          {/* Empty gallery space + wordmark anchored bottom-left */}
+          <div className="flex-1 relative">
+            {/* Wordmark - very large, cropped by panel edge */}
+            <h1 
+              className="font-wordmark absolute bottom-0 left-0 flex items-end"
+              style={{
+                fontSize: 'clamp(5rem, 18vw, 16rem)',
+                lineHeight: '0.82',
+                marginBottom: '-0.06em',
+                marginLeft: '-0.02em',
+              }}
+            >
+              <span className="text-foreground pl-5 sm:pl-7 lg:pl-9">TUNE</span>
+              <span 
+                className="bg-primary text-primary-foreground"
+                style={{
+                  padding: '0.08em 0.06em 0.14em 0.06em',
+                }}
+              >
+                LINK
+              </span>
             </h1>
           </div>
           
-          {/* Scroll down marquee bar */}
+          {/* Scroll marquee bar at bottom */}
           <div className="bg-primary overflow-hidden flex-shrink-0">
-            <div className="flex animate-marquee whitespace-nowrap py-1.5 sm:py-2">
-              {[...Array(20)].map((_, i) => (
-                <span key={i} className="mx-5 sm:mx-6 nav-link text-[10px] sm:text-[11px] text-primary-foreground/80 flex items-center gap-2">
+            <div className="flex animate-marquee whitespace-nowrap py-2">
+              {[...Array(24)].map((_, i) => (
+                <span key={i} className="mx-6 nav-link text-[10px] sm:text-[11px] text-primary-foreground/80 flex items-center gap-2.5">
                   <span className="w-1 h-1 rounded-full bg-primary-foreground/50" />
                   scroll down
                 </span>
               ))}
             </div>
-          </div>
-        </div>
-        
-        {/* Minimal controls below panel */}
-        <div className="w-[88%] sm:w-[85%] md:w-[80%] lg:w-[72%] mt-6 flex items-center justify-between">
-          {/* Search bar - minimal, left aligned */}
-          <form onSubmit={handleSearch} className="max-w-[200px] sm:max-w-[280px]">
-            <div className="relative">
-              <Search className="absolute left-0 top-1/2 -translate-y-1/2 w-3 h-3 text-white/30" />
-              <Input
-                type="text"
-                placeholder="Search models..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-6 pr-2 h-8 text-[11px] bg-transparent border-0 border-b border-white/15 rounded-none text-white/80 placeholder:text-white/30 focus-visible:ring-0 focus-visible:border-white/40"
-              />
-            </div>
-          </form>
-          
-          {/* Mode toggle + Browse link */}
-          <div className="flex items-center gap-4 sm:gap-6">
-            {/* Subtle text toggle */}
-            <div className="flex items-center gap-0 text-[10px] tracking-wide">
-              <button
-                onClick={() => setMode("simple")}
-                className={`px-1.5 py-1 transition-colors ${
-                  mode === "simple"
-                    ? "text-white/80"
-                    : "text-white/30 hover:text-white/50"
-                }`}
-              >
-                Simple
-              </button>
-              <span className="text-white/20">/</span>
-              <button
-                onClick={() => setMode("pro")}
-                className={`px-1.5 py-1 transition-colors ${
-                  mode === "pro"
-                    ? "text-white/80"
-                    : "text-white/30 hover:text-white/50"
-                }`}
-              >
-                Pro
-              </button>
-            </div>
-            
-            {/* Browse catalog link */}
-            <Link
-              to="/catalog"
-              className="text-[10px] text-white/40 hover:text-white/70 transition-colors hidden sm:block"
-            >
-              Browse catalog →
-            </Link>
           </div>
         </div>
       </div>
