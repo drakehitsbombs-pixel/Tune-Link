@@ -41,6 +41,7 @@ interface SyncStats {
   phonesProcessed: number;
   modelsInserted: number;
   failures: Array<{ brand: string; model: string; reason: string }>;
+  dataSource: string;
 }
 
 // Infer type from brand name or model name
@@ -78,6 +79,29 @@ function inferType(brandName: string, modelName: string): string {
   if (iemBrands.some(b => brandLower.includes(b) || fullName.includes(b))) return "iem";
   
   return "iem"; // Default to IEM since Squiglink is primarily IEM-focused
+}
+
+// Parse and validate price
+function parsePrice(rawPrice: string | undefined | null): string | null {
+  if (!rawPrice || typeof rawPrice !== 'string') {
+    return null;
+  }
+  
+  const trimmed = rawPrice.trim();
+  
+  // Check for invalid/placeholder values
+  if (trimmed === "" || trimmed === "?" || trimmed === "??" || trimmed === "???") {
+    return null;
+  }
+  
+  // Check for non-price text
+  const invalidPatterns = ["priceless", "n/a", "na", "tba", "tbd", "discontinued", "unknown"];
+  if (invalidPatterns.some(p => trimmed.toLowerCase() === p)) {
+    return null;
+  }
+  
+  // Valid price - store as-is
+  return trimmed;
 }
 
 function normalizePhone(brand: SquiglinkBrand, phone: SquiglinkPhone, stats: SyncStats): NormalizedModel | null {
@@ -127,6 +151,9 @@ function normalizePhone(brand: SquiglinkBrand, phone: SquiglinkPhone, stats: Syn
     
     const fullName = `${brand.name} ${phone.name}`.trim();
     
+    // Parse price properly
+    const price = parsePrice(phone.price);
+    
     return {
       brand_name: brand.name,
       model_name: phone.name,
@@ -134,7 +161,7 @@ function normalizePhone(brand: SquiglinkBrand, phone: SquiglinkPhone, stats: Syn
       type: inferType(brand.name, phone.name),
       file_refs: fileRefs,
       suffix_labels: suffixLabels,
-      price: phone.price || null,
+      price: price,
       shop_link: phone.shopLink || null,
       review_score: phone.reviewScore || null,
       review_link: phone.reviewLink || null,
@@ -157,11 +184,23 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // Parse request body to check for useRemote option
+  let useRemote = false;
+  try {
+    if (req.method === "POST") {
+      const body = await req.json();
+      useRemote = body?.useRemote === true;
+    }
+  } catch {
+    // No body or invalid JSON, use default (local)
+  }
+
   const stats: SyncStats = {
     brandsProcessed: 0,
     phonesProcessed: 0,
     modelsInserted: 0,
     failures: [],
+    dataSource: useRemote ? "remote" : "local",
   };
 
   try {
@@ -170,7 +209,7 @@ Deno.serve(async (req) => {
     
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    console.log("Starting Squiglink sync...");
+    console.log(`Starting Squiglink sync (source: ${stats.dataSource})...`);
 
     // Update status to syncing
     await supabase
@@ -182,17 +221,54 @@ Deno.serve(async (req) => {
       })
       .eq("id", "squiglink");
 
-    // Fetch the phone book from Squiglink
-    console.log("Fetching phone_book.json from Squiglink...");
-    const response = await fetch("https://squig.link/data/phone_book.json");
+    // Fetch the phone book - LOCAL by default, REMOTE if requested
+    let data: SquiglinkBrand[];
     
-    if (!response.ok) {
-      throw new Error(`Failed to fetch Squiglink data: ${response.status}`);
+    if (useRemote) {
+      console.log("Fetching phone_book.json from REMOTE (squig.link)...");
+      const response = await fetch("https://squig.link/data/phone_book.json");
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch remote data: ${response.status}`);
+      }
+      
+      data = await response.json();
+    } else {
+      // Use local bundled file - fetch from the app's public directory
+      // In edge function context, we need to use the project URL
+      const projectUrl = supabaseUrl.replace('.supabase.co', '.lovable.app').replace('https://ctbbnfyzbyefhsesyunx', 'https://id-preview--642e143c-71fb-437c-9897-72122a198898');
+      const localUrl = `${projectUrl}/data/phone_book.json`;
+      
+      console.log(`Fetching phone_book.json from LOCAL: ${localUrl}`);
+      
+      try {
+        const response = await fetch(localUrl);
+        
+        if (!response.ok) {
+          console.log(`Local fetch failed (${response.status}), trying alternative path...`);
+          // Try direct project URL if preview fails
+          const altResponse = await fetch("https://squig.link/data/phone_book.json");
+          if (!altResponse.ok) {
+            throw new Error(`Failed to fetch data: ${altResponse.status}`);
+          }
+          data = await altResponse.json();
+          stats.dataSource = "remote-fallback";
+        } else {
+          data = await response.json();
+        }
+      } catch (fetchError) {
+        console.log("Local fetch error, falling back to remote...");
+        const response = await fetch("https://squig.link/data/phone_book.json");
+        if (!response.ok) {
+          throw new Error(`Failed to fetch fallback data: ${response.status}`);
+        }
+        data = await response.json();
+        stats.dataSource = "remote-fallback";
+      }
     }
-
-    const data: SquiglinkBrand[] = await response.json();
+    
     stats.brandsProcessed = data.length;
-    console.log(`Fetched ${data.length} brands from Squiglink`);
+    console.log(`Fetched ${data.length} brands from ${stats.dataSource}`);
 
     // Normalize all phones
     const normalizedModels: NormalizedModel[] = [];
@@ -214,6 +290,10 @@ Deno.serve(async (req) => {
 
     console.log(`Normalized ${normalizedModels.length} models from ${stats.phonesProcessed} phones`);
     console.log(`Failures: ${stats.failures.length}`);
+
+    // Count models with valid prices
+    const modelsWithPrice = normalizedModels.filter(m => m.price !== null).length;
+    console.log(`Models with valid price: ${modelsWithPrice}`);
 
     // Clear existing data and insert new
     console.log("Clearing existing headphone_models...");
@@ -274,8 +354,10 @@ Deno.serve(async (req) => {
           brandsProcessed: stats.brandsProcessed,
           phonesProcessed: stats.phonesProcessed,
           modelsInserted: stats.modelsInserted,
+          modelsWithPrice,
           failureCount: stats.failures.length,
           failures: stats.failures.slice(0, 50), // Limit failures in response
+          dataSource: stats.dataSource,
         },
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }

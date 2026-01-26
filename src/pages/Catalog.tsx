@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { 
   Search, 
   Headphones, 
@@ -11,13 +11,17 @@ import {
   Loader2,
   Database,
   Bug,
-  RefreshCw
+  RefreshCw,
+  Globe,
+  HardDrive
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -33,7 +37,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { useIndexMetadata, useSyncSquiglink } from "@/hooks/useHeadphoneModels";
+import { useIndexMetadata } from "@/hooks/useHeadphoneModels";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -62,7 +66,7 @@ function normalize(s: string): string {
   return s.trim().toLowerCase();
 }
 
-// Parse price from raw string
+// Parse price for display
 function parsePrice(priceRaw: string | null): { priceDisplay: string | null; priceValue: number | null } {
   if (!priceRaw) {
     return { priceDisplay: null, priceValue: null };
@@ -71,12 +75,16 @@ function parsePrice(priceRaw: string | null): { priceDisplay: string | null; pri
   const trimmed = priceRaw.trim();
   
   // Check for invalid/placeholder values
-  const invalidPatterns = ["??", "???", "priceless", "n/a", "na", "tba", "tbd", "discontinued", "unknown", ""];
-  if (invalidPatterns.some(p => trimmed.toLowerCase() === p || trimmed.toLowerCase().includes("?"))) {
+  if (trimmed === "" || trimmed.includes("?")) {
     return { priceDisplay: null, priceValue: null };
   }
   
-  // Check if it starts with $ (valid price)
+  const invalidPatterns = ["priceless", "n/a", "na", "tba", "tbd", "discontinued", "unknown"];
+  if (invalidPatterns.some(p => trimmed.toLowerCase() === p)) {
+    return { priceDisplay: null, priceValue: null };
+  }
+  
+  // Check if it starts with $ (valid price format)
   if (trimmed.startsWith("$")) {
     // Extract numeric value: remove $ and commas
     const numericStr = trimmed.replace(/[$,]/g, "");
@@ -135,6 +143,29 @@ function useAllCatalogModels() {
   });
 }
 
+// Sync mutation with remote toggle
+function useSyncSquiglinkWithOptions() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (useRemote: boolean) => {
+      const { data, error } = await supabase.functions.invoke("sync-squiglink", {
+        body: { useRemote }
+      });
+      
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      // Invalidate queries to refetch fresh data
+      queryClient.invalidateQueries({ queryKey: ["catalog-all-models"] });
+      queryClient.invalidateQueries({ queryKey: ["headphone-models"] });
+      queryClient.invalidateQueries({ queryKey: ["headphone-brands"] });
+      queryClient.invalidateQueries({ queryKey: ["index-metadata"] });
+    },
+  });
+}
+
 export default function Catalog() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
@@ -144,11 +175,12 @@ export default function Catalog() {
   const [variantDialog, setVariantDialog] = useState<CatalogModel | null>(null);
   const [showDevPanel, setShowDevPanel] = useState(false);
   const [lastClickedModel, setLastClickedModel] = useState<CatalogModel | null>(null);
+  const [useRemoteSource, setUseRemoteSource] = useState(false);
 
   // Fetch ALL models (single source of truth)
-  const { data: models = [], isLoading } = useAllCatalogModels();
+  const { data: models = [], isLoading, refetch } = useAllCatalogModels();
   const { data: indexMeta } = useIndexMetadata();
-  const syncMutation = useSyncSquiglink();
+  const syncMutation = useSyncSquiglinkWithOptions();
 
   // Derive unique brands from models (single source of truth)
   const brands = useMemo(() => {
@@ -198,53 +230,24 @@ export default function Catalog() {
   const debugInfo = useMemo(() => {
     if (!showDevPanel) return null;
     
-    let filterExplanation = "";
-    let testFiltered = [...models];
-    
-    // Track which filter removes results
-    if (brandFilter !== "all") {
-      const normalizedBrandFilter = normalize(brandFilter);
-      const beforeCount = testFiltered.length;
-      testFiltered = testFiltered.filter(m => normalize(m.brand) === normalizedBrandFilter);
-      if (testFiltered.length === 0 && beforeCount > 0) {
-        filterExplanation = `Brand filter "${brandFilter}" removed all results.`;
-      }
-    }
-    
-    if (!filterExplanation && typeFilter !== "all") {
-      const normalizedTypeFilter = normalize(typeFilter);
-      const beforeCount = testFiltered.length;
-      testFiltered = testFiltered.filter(m => m.type && m.type !== "unknown" && normalize(m.type) === normalizedTypeFilter);
-      if (testFiltered.length === 0 && beforeCount > 0) {
-        filterExplanation = `Type filter "${typeFilter}" removed all results.`;
-      }
-    }
-    
-    if (!filterExplanation && searchQuery.trim()) {
-      const beforeCount = testFiltered.length;
-      const normalizedSearch = normalize(searchQuery);
-      testFiltered = testFiltered.filter(m => 
-        normalize(m.brand).includes(normalizedSearch) ||
-        normalize(m.model).includes(normalizedSearch) ||
-        normalize(m.displayName).includes(normalizedSearch)
-      );
-      if (testFiltered.length === 0 && beforeCount > 0) {
-        filterExplanation = `Search "${searchQuery}" removed all results.`;
-      }
-    }
+    const modelsWithNullPrice = models.filter(m => m.priceRaw === null).length;
+    const first3 = models.slice(0, 3).map(m => ({
+      brand: m.brand,
+      model: m.model,
+      priceRaw: m.priceRaw,
+      priceDisplay: m.priceDisplay,
+      fileRefsLength: m.fileRefs.length,
+    }));
     
     return {
+      dataSource: useRemoteSource ? "remote" : "local",
       totalModels: models.length,
       uniqueBrands: brands.length,
-      selectedBrand: brandFilter,
-      selectedType: typeFilter,
-      searchQuery: searchQuery || "(none)",
-      filteredCount: filteredResults.length,
-      first5: filteredResults.slice(0, 5).map(m => `${m.brand} - ${m.model}`),
-      filterExplanation,
+      modelsWithNullPrice,
+      first3,
       lastClickedModel,
     };
-  }, [showDevPanel, models, brands, brandFilter, typeFilter, searchQuery, filteredResults, lastClickedModel]);
+  }, [showDevPanel, models, brands, useRemoteSource, lastClickedModel]);
 
   // Paginate results
   const paginatedResults = useMemo(() => {
@@ -276,8 +279,8 @@ export default function Catalog() {
 
   const handleSync = async () => {
     try {
-      await syncMutation.mutateAsync();
-      toast.success("Sync completed!");
+      await syncMutation.mutateAsync(useRemoteSource);
+      toast.success(`Sync completed from ${useRemoteSource ? "remote" : "local"} source!`);
     } catch (error) {
       toast.error("Sync failed");
     }
@@ -327,27 +330,54 @@ export default function Catalog() {
       {isDev && showDevPanel && debugInfo && (
         <Card className="mb-6 border-amber-500/50 bg-amber-500/5">
           <CardContent className="p-4">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between mb-4">
               <h3 className="font-semibold text-amber-500 flex items-center gap-2">
                 <Bug className="w-4 h-4" />
                 Debug Panel
               </h3>
-              <Button 
-                size="sm" 
-                variant="outline"
-                onClick={handleSync}
-                disabled={syncMutation.isPending || indexMeta?.sync_status === "syncing"}
-              >
-                {syncMutation.isPending || indexMeta?.sync_status === "syncing" ? (
-                  <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
-                ) : (
-                  <RefreshCw className="w-4 h-4 mr-1" />
-                )}
-                Sync Now
-              </Button>
+              <div className="flex items-center gap-4">
+                {/* Remote Source Toggle */}
+                <div className="flex items-center gap-2">
+                  <HardDrive className={cn("w-4 h-4", !useRemoteSource && "text-primary")} />
+                  <Switch
+                    checked={useRemoteSource}
+                    onCheckedChange={setUseRemoteSource}
+                    id="remote-toggle"
+                  />
+                  <Globe className={cn("w-4 h-4", useRemoteSource && "text-primary")} />
+                  <Label htmlFor="remote-toggle" className="text-xs">
+                    {useRemoteSource ? "Remote" : "Local"}
+                  </Label>
+                </div>
+                
+                <Button 
+                  size="sm" 
+                  variant="outline"
+                  onClick={handleSync}
+                  disabled={syncMutation.isPending || indexMeta?.sync_status === "syncing"}
+                >
+                  {syncMutation.isPending || indexMeta?.sync_status === "syncing" ? (
+                    <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-4 h-4 mr-1" />
+                  )}
+                  Sync Now
+                </Button>
+              </div>
             </div>
             
+            {/* Stats Grid */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mb-4">
+              <div>
+                <p className="text-muted-foreground">Data Source</p>
+                <p className="font-mono font-bold text-lg flex items-center gap-1">
+                  {debugInfo.dataSource === "remote" ? (
+                    <><Globe className="w-4 h-4" /> Remote</>
+                  ) : (
+                    <><HardDrive className="w-4 h-4" /> Local</>
+                  )}
+                </p>
+              </div>
               <div>
                 <p className="text-muted-foreground">Total Models Loaded</p>
                 <p className="font-mono font-bold text-lg">{debugInfo.totalModels.toLocaleString()}</p>
@@ -357,85 +387,66 @@ export default function Catalog() {
                 <p className="font-mono font-bold text-lg">{debugInfo.uniqueBrands}</p>
               </div>
               <div>
-                <p className="text-muted-foreground">Filtered Count</p>
-                <p className={cn(
-                  "font-mono font-bold text-lg",
-                  debugInfo.filteredCount === 0 && "text-red-500"
-                )}>
-                  {debugInfo.filteredCount.toLocaleString()}
-                </p>
-              </div>
-              <div>
-                <p className="text-muted-foreground">Sync Status</p>
-                <p className={cn(
-                  "font-mono font-bold",
-                  indexMeta?.sync_status === "syncing" && "text-amber-500",
-                  indexMeta?.sync_status === "error" && "text-red-500",
-                  indexMeta?.sync_status === "idle" && "text-green-500"
-                )}>
-                  {indexMeta?.sync_status || "unknown"}
-                </p>
+                <p className="text-muted-foreground">Models with NULL priceRaw</p>
+                <p className="font-mono font-bold text-lg">{debugInfo.modelsWithNullPrice}</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm mb-4 p-3 rounded-md bg-background/50">
-              <div>
-                <p className="text-muted-foreground">Selected Brand</p>
-                <p className="font-mono">{debugInfo.selectedBrand}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground">Selected Type</p>
-                <p className="font-mono">{debugInfo.selectedType}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground">Search Query</p>
-                <p className="font-mono">{debugInfo.searchQuery}</p>
+            {/* First 3 Records */}
+            <div className="mb-4">
+              <p className="text-muted-foreground text-sm mb-2">First 3 Records:</p>
+              <div className="bg-background/50 rounded-md p-3 overflow-x-auto">
+                <table className="text-xs font-mono w-full">
+                  <thead>
+                    <tr className="text-muted-foreground">
+                      <th className="text-left pr-4">Brand</th>
+                      <th className="text-left pr-4">Model</th>
+                      <th className="text-left pr-4">priceRaw</th>
+                      <th className="text-left pr-4">priceDisplay</th>
+                      <th className="text-left">fileRefs.length</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {debugInfo.first3.map((r, i) => (
+                      <tr key={i}>
+                        <td className="pr-4 py-1">{r.brand}</td>
+                        <td className="pr-4 py-1">{r.model}</td>
+                        <td className="pr-4 py-1 text-amber-400">{r.priceRaw ?? "(null)"}</td>
+                        <td className="pr-4 py-1 text-green-400">{r.priceDisplay ?? "(null)"}</td>
+                        <td className="py-1">{r.fileRefsLength}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
 
             {/* Selected Model Info */}
             {debugInfo.lastClickedModel && (
-              <div className="p-3 rounded-md bg-primary/10 border border-primary/30 mb-4">
+              <div className="p-3 rounded-md bg-primary/10 border border-primary/30">
                 <p className="text-sm font-medium text-primary mb-2">Last Clicked Model:</p>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
                   <div>
                     <span className="text-muted-foreground">ID:</span>
                     <code className="ml-1 bg-secondary px-1 rounded text-[10px]">{debugInfo.lastClickedModel.id.slice(0, 8)}...</code>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Name:</span>
-                    <span className="ml-1">{debugInfo.lastClickedModel.displayName}</span>
+                    <span className="text-muted-foreground">Brand:</span>
+                    <span className="ml-1">{debugInfo.lastClickedModel.brand}</span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Variants (fileRefs.length):</span>
+                    <span className="text-muted-foreground">Model:</span>
+                    <span className="ml-1">{debugInfo.lastClickedModel.model}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Variants:</span>
                     <span className="ml-1 font-bold text-primary">{debugInfo.lastClickedModel.fileRefs.length}</span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Price Raw:</span>
-                    <span className="ml-1">{debugInfo.lastClickedModel.priceRaw || "(null)"}</span>
+                    <span className="text-muted-foreground">priceRaw:</span>
+                    <span className="ml-1 text-amber-400">{debugInfo.lastClickedModel.priceRaw || "(null)"}</span>
                   </div>
                 </div>
-              </div>
-            )}
-
-            {/* First 5 filtered items */}
-            <div className="text-sm mb-3">
-              <p className="text-muted-foreground mb-1">First 5 Filtered Items:</p>
-              {debugInfo.first5.length > 0 ? (
-                <ul className="font-mono text-xs space-y-1">
-                  {debugInfo.first5.map((item, i) => (
-                    <li key={i} className="text-green-500">✓ {item}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-red-400 text-xs">No items match current filters</p>
-              )}
-            </div>
-
-            {/* Filter explanation */}
-            {debugInfo.filteredCount === 0 && debugInfo.filterExplanation && (
-              <div className="p-2 rounded bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
-                <strong>Why 0 results:</strong> {debugInfo.filterExplanation}
               </div>
             )}
 
