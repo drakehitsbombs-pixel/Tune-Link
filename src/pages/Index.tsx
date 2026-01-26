@@ -9,10 +9,14 @@ import { FAQSection } from "@/components/home/FAQSection";
 const Index = () => {
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      {/* Ambient motion background */}
+      {/* Water-like animated background */}
       <div className="bg-ambient" aria-hidden="true" />
+      <div className="bg-flow-1" aria-hidden="true" />
+      <div className="bg-flow-2" aria-hidden="true" />
+      <div className="bg-flow-3" aria-hidden="true" />
       <div className="bg-noise" aria-hidden="true" />
-      <div className="fixed inset-0 -z-10 bg-grid opacity-30" aria-hidden="true" />
+      <div className="bg-grid" aria-hidden="true" />
+      <div className="bg-vignette" aria-hidden="true" />
       
       <Header />
       <main className="flex-1 pt-16">
