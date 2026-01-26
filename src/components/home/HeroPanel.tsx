@@ -16,9 +16,10 @@ export const HeroPanel = memo(function HeroPanel({
       style={{
         width: 'clamp(320px, 86vw, 1400px)',
         height: 'clamp(400px, 84vh, 900px)',
+        padding: 'clamp(24px, 4vw, 48px) clamp(24px, 4vw, 48px) 0 clamp(24px, 4vw, 48px)',
       }}
     >
-      {/* Navigation */}
+      {/* Navigation - inherits panel padding via parent */}
       <TopNav />
 
       {/* Gallery space with brand lockup */}
@@ -26,8 +27,10 @@ export const HeroPanel = memo(function HeroPanel({
         <BrandLockup />
       </div>
       
-      {/* Bottom wave strip */}
-      <BottomWaveStrip prefersReducedMotion={prefersReducedMotion} />
+      {/* Bottom wave strip - full bleed, flush with panel edge */}
+      <div className="mt-auto" style={{ margin: '0 clamp(-24px, -4vw, -48px)' }}>
+        <BottomWaveStrip prefersReducedMotion={prefersReducedMotion} />
+      </div>
     </div>
   );
 });
