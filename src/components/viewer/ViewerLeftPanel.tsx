@@ -85,59 +85,51 @@ export function ViewerLeftPanel({
   const canAddMore = comparisonModels.length < maxComparisons;
 
   return (
-    <div className="p-4 space-y-6">
+    <div className="p-6 space-y-8">
       {/* Current Model */}
       <section>
-        <Label className="text-xs text-muted-foreground uppercase tracking-wide mb-2 block">
-          Current Model
+        <Label className="text-xs text-muted-foreground uppercase tracking-wider mb-3 block">
+          Model
         </Label>
         {currentModel ? (
-          <div className="p-3 rounded-lg bg-secondary/50 border border-border">
-            <div className="flex items-center gap-2">
-              <Headphones className="h-4 w-4 text-primary shrink-0" />
+          <div className="p-4 rounded-xl bg-secondary/30">
+            <div className="flex items-center gap-3">
+              <Headphones className="h-5 w-5 text-primary shrink-0" />
               <div className="min-w-0">
-                <p className="font-medium text-sm truncate">{currentModel.fullName}</p>
-                <p className="text-xs text-muted-foreground truncate">{currentModel.fileRef}</p>
+                <p className="font-medium truncate">{currentModel.fullName}</p>
+                <p className="text-xs text-muted-foreground truncate mt-0.5">{currentModel.fileRef}</p>
               </div>
             </div>
           </div>
         ) : (
-          <div className="p-4 rounded-lg border border-dashed border-border text-center">
-            <p className="text-sm text-muted-foreground mb-2">No model selected</p>
-            <ModelSearch
-              placeholder="Search to select..."
-              className="w-full"
-            />
+          <div className="p-6 rounded-xl border border-dashed border-border/50 text-center">
+            <p className="text-sm text-muted-foreground mb-3">No model selected</p>
+            <ModelSearch placeholder="Search..." className="w-full" />
           </div>
         )}
       </section>
 
-      <Separator />
-
       {/* Comparisons */}
       <section>
-        <div className="flex items-center justify-between mb-2">
-          <Label className="text-xs text-muted-foreground uppercase tracking-wide">
+        <div className="flex items-center justify-between mb-3">
+          <Label className="text-xs text-muted-foreground uppercase tracking-wider">
             Comparisons
           </Label>
-          <Badge variant="outline" className="text-[10px]">
-            {comparisonModels.length}/{maxComparisons}
-          </Badge>
+          <span className="text-xs text-muted-foreground">{comparisonModels.length}/{maxComparisons}</span>
         </div>
         
-        {/* Comparison list */}
         <div className="space-y-2 mb-3">
           {comparisonModels.map((model) => (
             <div
               key={`${model.id}-${model.fileRef}`}
-              className="flex items-center gap-2 p-2 rounded-md bg-secondary/30 group"
+              className="flex items-center gap-2 p-3 rounded-lg bg-secondary/20 group"
             >
-              <Layers className="h-3 w-3 text-muted-foreground shrink-0" />
-              <span className="text-xs truncate flex-1">{model.fullName}</span>
+              <Layers className="h-4 w-4 text-muted-foreground shrink-0" />
+              <span className="text-sm truncate flex-1">{model.fullName}</span>
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity"
+                className="h-6 w-6 opacity-0 group-hover:opacity-100"
                 onClick={() => onRemoveComparison(model.id)}
               >
                 <X className="h-3 w-3" />
@@ -146,100 +138,67 @@ export function ViewerLeftPanel({
           ))}
         </div>
 
-        {/* Add comparison */}
         {canAddMore ? (
-          <ModelSearch
-            placeholder="Add comparison..."
-            className="w-full"
-            onSelect={onAddComparison}
-          />
+          <ModelSearch placeholder="Add comparison..." className="w-full" onSelect={onAddComparison} />
         ) : (
-          <p className="text-xs text-muted-foreground text-center py-2">
-            Max comparisons reached ({maxComparisons})
-          </p>
+          <p className="text-xs text-muted-foreground text-center py-2">Max reached</p>
         )}
       </section>
 
-      {/* Delta Mode - Pro only with exactly 1 comparison */}
+      {/* Delta Mode - Pro only */}
       {isProMode && canShowDelta && (
-        <>
-          <Separator />
-          <section>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ArrowRightLeft className="h-4 w-4 text-primary" />
-                <Label htmlFor="delta-mode" className="text-sm font-medium cursor-pointer">
-                  Delta (A−B)
-                </Label>
-              </div>
-              <Switch
-                id="delta-mode"
-                checked={state.deltaMode}
-                onCheckedChange={onDeltaModeChange}
-              />
-            </div>
-            <p className="text-xs text-muted-foreground mt-1.5">
-              Show difference between curves
-            </p>
-          </section>
-        </>
+        <section className="flex items-center justify-between p-4 rounded-xl bg-secondary/20">
+          <div className="flex items-center gap-2">
+            <ArrowRightLeft className="h-4 w-4 text-primary" />
+            <span className="text-sm font-medium">Delta (A−B)</span>
+          </div>
+          <Switch checked={state.deltaMode} onCheckedChange={onDeltaModeChange} />
+        </section>
       )}
-
-      <Separator />
 
       {/* Channel */}
       <section>
-        <Label className="text-xs text-muted-foreground uppercase tracking-wide mb-2 block">
+        <Label className="text-xs text-muted-foreground uppercase tracking-wider mb-3 block">
           Channel
         </Label>
         <ToggleGroup
           type="single"
           value={state.channel}
           onValueChange={(v) => v && onChannelChange(v as ChannelMode)}
-          className="w-full justify-stretch"
+          className="w-full"
         >
           {channelOptions.map((opt) => (
-            <ToggleGroupItem
-              key={opt.value}
-              value={opt.value}
-              className="flex-1 text-xs"
-            >
+            <ToggleGroupItem key={opt.value} value={opt.value} className="flex-1 text-sm">
               {opt.label}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </section>
 
-      <Separator />
-
       {/* Target Curve */}
       <section>
-        <Label className="text-xs text-muted-foreground uppercase tracking-wide mb-2 block">
+        <Label className="text-xs text-muted-foreground uppercase tracking-wider mb-3 block">
           Reference Curve
         </Label>
         <Select value={state.targetId} onValueChange={onTargetChange}>
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="w-full bg-secondary/30 border-0">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="bg-popover border-border">
+          <SelectContent className="bg-popover">
             {targetOptions.map((opt) => (
-              <SelectItem key={opt.id} value={opt.id}>
-                {opt.label}
-              </SelectItem>
+              <SelectItem key={opt.id} value={opt.id}>{opt.label}</SelectItem>
             ))}
           </SelectContent>
         </Select>
       </section>
 
-      <Separator />
-
       {/* Smoothing */}
       <section>
-        <Label className="text-xs text-muted-foreground uppercase tracking-wide mb-2 block">
+        <Label className="text-xs text-muted-foreground uppercase tracking-wider mb-3 block">
           Smoothing
         </Label>
         {isProMode ? (
-          <div className="space-y-2">
+          <div className="space-y-3">
             <Slider
               value={[state.smoothing]}
               min={0}
@@ -249,7 +208,7 @@ export function ViewerLeftPanel({
             />
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>Raw</span>
-              <span>{state.smoothing}</span>
+              <span className="font-mono">{state.smoothing}</span>
               <span>Smooth</span>
             </div>
           </div>
@@ -258,14 +217,10 @@ export function ViewerLeftPanel({
             type="single"
             value={state.smoothingPreset}
             onValueChange={(v) => v && onSmoothingPresetChange(v as SmoothingPreset)}
-            className="w-full justify-stretch"
+            className="w-full"
           >
             {smoothingPresets.map((opt) => (
-              <ToggleGroupItem
-                key={opt.value}
-                value={opt.value}
-                className="flex-1 text-xs"
-              >
+              <ToggleGroupItem key={opt.value} value={opt.value} className="flex-1 text-sm">
                 {opt.label}
               </ToggleGroupItem>
             ))}
@@ -273,25 +228,19 @@ export function ViewerLeftPanel({
         )}
       </section>
 
-      <Separator />
-
       {/* Normalize */}
       <section>
-        <Label className="text-xs text-muted-foreground uppercase tracking-wide mb-2 block">
+        <Label className="text-xs text-muted-foreground uppercase tracking-wider mb-3 block">
           Normalize
         </Label>
         <ToggleGroup
           type="single"
           value={state.normalize}
           onValueChange={(v) => v && onNormalizeChange(v as NormalizeOption)}
-          className="w-full justify-stretch"
+          className="w-full"
         >
           {normalizeOptions.map((opt) => (
-            <ToggleGroupItem
-              key={opt.value}
-              value={opt.value}
-              className="flex-1 text-xs"
-            >
+            <ToggleGroupItem key={opt.value} value={opt.value} className="flex-1 text-sm">
               {opt.label}
             </ToggleGroupItem>
           ))}

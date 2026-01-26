@@ -1,8 +1,8 @@
 import { useState, useCallback, useMemo } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { 
-  Share2, Check, Zap, Sparkles, PanelLeftClose, PanelRightClose,
-  Menu, RotateCcw
+  Share2, Check, Zap, Sparkles, ChevronRight, ChevronLeft,
+  Menu, RotateCcw, Download, Settings2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -55,11 +55,10 @@ export default function ModelViewer() {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   
-  // Panel visibility (UI only)
-  const [leftPanelOpen, setLeftPanelOpen] = useState(true);
-  const [rightPanelOpen, setRightPanelOpen] = useState(true);
-  const [mobileLeftOpen, setMobileLeftOpen] = useState(false);
-  const [mobileRightOpen, setMobileRightOpen] = useState(false);
+  // Panel visibility
+  const [rightDrawerOpen, setRightDrawerOpen] = useState(true);
+  const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
+  const [mobileEQOpen, setMobileEQOpen] = useState(false);
   
   // Share state
   const [shareCopied, setShareCopied] = useState(false);
@@ -83,7 +82,6 @@ export default function ModelViewer() {
     maxComparisons,
     canShowDelta,
     setMode,
-    toggleMode,
     addComparison,
     removeComparison,
     setChannel,
@@ -142,136 +140,169 @@ export default function ModelViewer() {
     }
   }, [generateShareUrl]);
 
+  const isSimple = state.mode === "simple";
+
   // Desktop layout
   if (!isMobile) {
     return (
-      <div className="h-[calc(100vh-4rem)] flex flex-col">
-        {/* Top Bar */}
-        <div className="flex items-center justify-between gap-4 p-3 border-b border-border bg-background/80 backdrop-blur-sm">
-          {/* Left: Panel toggle + Search */}
-          <div className="flex items-center gap-3 flex-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setLeftPanelOpen(!leftPanelOpen)}
-              className="shrink-0"
-            >
-              <PanelLeftClose className={cn("h-5 w-5 transition-transform", !leftPanelOpen && "rotate-180")} />
-            </Button>
-            
+      <div className="h-[calc(100vh-4rem)] flex flex-col bg-background">
+        {/* Minimal Top Bar */}
+        <div className="flex items-center justify-between px-6 py-3 border-b border-border/50">
+          {/* Left: Search */}
+          <div className="flex items-center gap-4 flex-1">
             <ModelSearch
               placeholder="Search headphones..."
-              className="max-w-xs"
+              className="w-72"
               onSelect={handleModelSelect}
             />
+            {currentModel && (
+              <div className="text-sm">
+                <span className="text-foreground font-medium">{currentModel.fullName}</span>
+              </div>
+            )}
           </div>
 
-          {/* Center: Mode toggle */}
-          <div className="flex items-center gap-3 px-4 py-1.5 rounded-full bg-secondary/50">
-            <Sparkles className={cn("h-4 w-4", state.mode === "simple" ? "text-primary" : "text-muted-foreground")} />
-            <Label htmlFor="mode-toggle" className="text-sm font-medium cursor-pointer">
-              {state.mode === "simple" ? "Simple" : "Pro"}
-            </Label>
-            <Switch
-              id="mode-toggle"
-              checked={state.mode === "pro"}
-              onCheckedChange={(checked) => setMode(checked ? "pro" : "simple")}
-            />
-            <Zap className={cn("h-4 w-4", state.mode === "pro" ? "text-primary" : "text-muted-foreground")} />
+          {/* Center: Mode Toggle */}
+          <div className="flex items-center gap-3 px-4 py-2 rounded-full bg-secondary/30">
+            <button
+              onClick={() => setMode("simple")}
+              className={cn(
+                "flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium transition-all",
+                isSimple ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Simple
+            </button>
+            <button
+              onClick={() => setMode("pro")}
+              className={cn(
+                "flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium transition-all",
+                !isSimple ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Zap className="w-3.5 h-3.5" />
+              Pro
+            </button>
           </div>
 
           {/* Right: Actions */}
           <div className="flex items-center gap-2 flex-1 justify-end">
+            <Button variant="ghost" size="sm" onClick={resetView} className="text-muted-foreground">
+              <RotateCcw className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="sm" onClick={handleShare}>
+              {shareCopied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
+            </Button>
             <Button
               variant="ghost"
               size="sm"
-              onClick={resetView}
-              className="text-muted-foreground"
+              onClick={() => setRightDrawerOpen(!rightDrawerOpen)}
+              className={cn(!rightDrawerOpen && "text-primary")}
             >
-              <RotateCcw className="h-4 w-4 mr-2" />
-              Reset
-            </Button>
-            
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleShare}
-            >
-              {shareCopied ? (
-                <>
-                  <Check className="h-4 w-4 mr-2" />
-                  Copied!
-                </>
-              ) : (
-                <>
-                  <Share2 className="h-4 w-4 mr-2" />
-                  Share
-                </>
-              )}
-            </Button>
-            
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setRightPanelOpen(!rightPanelOpen)}
-              className="shrink-0"
-            >
-              <PanelRightClose className={cn("h-5 w-5 transition-transform", !rightPanelOpen && "rotate-180")} />
+              {rightDrawerOpen ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
             </Button>
           </div>
         </div>
 
-        {/* Main 3-panel layout */}
+        {/* Main Content */}
         <div className="flex-1 flex overflow-hidden">
-          {/* Left Panel */}
-          {leftPanelOpen && (
-            <aside className="w-72 border-r border-border bg-card/30 overflow-y-auto shrink-0">
-              <ViewerLeftPanel
+          {/* Graph - Centered and Large */}
+          <main className={cn(
+            "flex-1 flex items-center justify-center p-6 transition-all duration-300",
+            rightDrawerOpen ? "pr-0" : ""
+          )}>
+            <div className="w-full max-w-5xl h-full">
+              <ViewerGraphPanel
                 currentModel={currentModel}
                 comparisonModels={comparisonModels}
                 state={state}
-                maxComparisons={maxComparisons}
-                canShowDelta={canShowDelta}
-                onAddComparison={handleAddComparison}
-                onRemoveComparison={removeComparison}
-                onChannelChange={setChannel}
-                onSmoothingChange={setSmoothing}
-                onSmoothingPresetChange={setSmoothingPreset}
-                onTargetChange={setTargetId}
-                onTargetVisibleChange={setTargetVisible}
-                onNormalizeChange={setNormalize}
-                onDeltaModeChange={setDeltaMode}
+                targetCurve={targetCurve}
               />
-            </aside>
-          )}
-
-          {/* Center Panel - Graph */}
-          <main className="flex-1 p-4 overflow-hidden">
-            <ViewerGraphPanel
-              currentModel={currentModel}
-              comparisonModels={comparisonModels}
-              state={state}
-              targetCurve={targetCurve}
-            />
+            </div>
           </main>
 
-          {/* Right Panel - EQ Assistant */}
-          {rightPanelOpen && (
-            <aside className="w-80 border-l border-border bg-card/30 overflow-y-auto shrink-0">
-              <ViewerEQPanel
-                currentModel={currentModel}
-                state={state}
-                targetCurve={targetCurve}
-                modelCurve={modelCurve}
-                onGoalChange={setEQGoal}
-                onEQGenerated={onEQGenerated}
-                onEQReset={resetEQ}
-                onConstraintsChange={setEQConstraints}
-                onPreventClippingChange={setPreventClipping}
-                onShowPreviewChange={setShowEQPreview}
-              />
-            </aside>
-          )}
+          {/* Right Drawer Panel */}
+          <aside className={cn(
+            "shrink-0 border-l border-border/50 bg-card/20 overflow-hidden transition-all duration-300",
+            rightDrawerOpen ? "w-80" : "w-0"
+          )}>
+            {rightDrawerOpen && (
+              <div className="h-full overflow-y-auto">
+                {/* Simple Mode: Streamlined Controls */}
+                {isSimple ? (
+                  <div className="p-6 space-y-8">
+                    {/* Model Info */}
+                    <section>
+                      <Label className="text-xs text-muted-foreground uppercase tracking-wider mb-3 block">
+                        Model
+                      </Label>
+                      {currentModel ? (
+                        <p className="font-medium">{currentModel.fullName}</p>
+                      ) : (
+                        <p className="text-muted-foreground text-sm">Select a headphone</p>
+                      )}
+                    </section>
+
+                    {/* Target Selection */}
+                    <section>
+                      <Label className="text-xs text-muted-foreground uppercase tracking-wider mb-3 block">
+                        Target Curve
+                      </Label>
+                      <div className="flex flex-wrap gap-2">
+                        {["off", "harman", "neutral"].map((target) => (
+                          <button
+                            key={target}
+                            onClick={() => setTargetId(target)}
+                            className={cn(
+                              "px-3 py-1.5 rounded-lg text-sm font-medium transition-all",
+                              state.targetId === target 
+                                ? "bg-primary text-primary-foreground" 
+                                : "bg-secondary/50 text-muted-foreground hover:text-foreground"
+                            )}
+                          >
+                            {target === "off" ? "None" : target.charAt(0).toUpperCase() + target.slice(1)}
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+
+                    {/* EQ Section */}
+                    <ViewerEQPanel
+                      currentModel={currentModel}
+                      state={state}
+                      targetCurve={targetCurve}
+                      modelCurve={modelCurve}
+                      onGoalChange={setEQGoal}
+                      onEQGenerated={onEQGenerated}
+                      onEQReset={resetEQ}
+                      onConstraintsChange={setEQConstraints}
+                      onPreventClippingChange={setPreventClipping}
+                      onShowPreviewChange={setShowEQPreview}
+                    />
+                  </div>
+                ) : (
+                  /* Pro Mode: Full Controls */
+                  <ViewerLeftPanel
+                    currentModel={currentModel}
+                    comparisonModels={comparisonModels}
+                    state={state}
+                    maxComparisons={maxComparisons}
+                    canShowDelta={canShowDelta}
+                    onAddComparison={handleAddComparison}
+                    onRemoveComparison={removeComparison}
+                    onChannelChange={setChannel}
+                    onSmoothingChange={setSmoothing}
+                    onSmoothingPresetChange={setSmoothingPreset}
+                    onTargetChange={setTargetId}
+                    onTargetVisibleChange={setTargetVisible}
+                    onNormalizeChange={setNormalize}
+                    onDeltaModeChange={setDeltaMode}
+                  />
+                )}
+              </div>
+            )}
+          </aside>
         </div>
       </div>
     );
@@ -281,14 +312,14 @@ export default function ModelViewer() {
   return (
     <div className="min-h-[calc(100vh-4rem)] flex flex-col">
       {/* Mobile Top Bar */}
-      <div className="flex items-center justify-between gap-2 p-3 border-b border-border bg-background/80 backdrop-blur-sm">
-        <Sheet open={mobileLeftOpen} onOpenChange={setMobileLeftOpen}>
+      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-border/50">
+        <Sheet open={mobileSettingsOpen} onOpenChange={setMobileSettingsOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon">
-              <Menu className="h-5 w-5" />
+              <Settings2 className="h-5 w-5" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-80 p-0">
+          <SheetContent side="left" className="w-80 p-0 bg-card">
             <ViewerLeftPanel
               currentModel={currentModel}
               comparisonModels={comparisonModels}
@@ -309,16 +340,25 @@ export default function ModelViewer() {
         </Sheet>
 
         {/* Mode toggle */}
-        <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/50">
-          <Label htmlFor="mode-toggle-mobile" className="text-xs">
-            {state.mode === "simple" ? "Simple" : "Pro"}
-          </Label>
-          <Switch
-            id="mode-toggle-mobile"
-            checked={state.mode === "pro"}
-            onCheckedChange={(checked) => setMode(checked ? "pro" : "simple")}
-            className="scale-75"
-          />
+        <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-secondary/30">
+          <button
+            onClick={() => setMode("simple")}
+            className={cn(
+              "px-2 py-0.5 rounded-full text-xs font-medium",
+              isSimple ? "bg-card text-foreground" : "text-muted-foreground"
+            )}
+          >
+            Simple
+          </button>
+          <button
+            onClick={() => setMode("pro")}
+            className={cn(
+              "px-2 py-0.5 rounded-full text-xs font-medium",
+              !isSimple ? "bg-card text-foreground" : "text-muted-foreground"
+            )}
+          >
+            Pro
+          </button>
         </div>
 
         <div className="flex items-center gap-1">
@@ -326,14 +366,14 @@ export default function ModelViewer() {
             {shareCopied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
           </Button>
           
-          <Drawer open={mobileRightOpen} onOpenChange={setMobileRightOpen}>
+          <Drawer open={mobileEQOpen} onOpenChange={setMobileEQOpen}>
             <DrawerTrigger asChild>
               <Button variant="default" size="sm">
                 <Sparkles className="h-4 w-4 mr-1" />
                 EQ
               </Button>
             </DrawerTrigger>
-            <DrawerContent className="max-h-[85vh]">
+            <DrawerContent className="max-h-[85vh] bg-card">
               <div className="overflow-y-auto">
                 <ViewerEQPanel
                   currentModel={currentModel}
@@ -354,7 +394,7 @@ export default function ModelViewer() {
       </div>
 
       {/* Mobile Graph */}
-      <div className="flex-1 p-3">
+      <div className="flex-1 p-4">
         <ViewerGraphPanel
           currentModel={currentModel}
           comparisonModels={comparisonModels}
