@@ -3,8 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { 
   Search, 
-  Headphones, 
-  Ear, 
   X, 
   Bug,
   RefreshCw,
@@ -31,28 +29,11 @@ import { parseVariants } from "@/lib/variantParser";
 import { useDebouncedValue } from "@/hooks/useDebounce";
 import { VirtualizedModelGrid } from "@/components/catalog/VirtualizedModelGrid";
 import { perfTracker } from "@/components/dev/PerformanceMetrics";
-
-// Types
-interface CatalogModel {
-  id: string;
-  brand: string;
-  model: string;
-  displayName: string;
-  type: string;
-  priceRaw: string | null;
-  priceDisplay: string | null;
-  priceValue: number | null;
-  shopLink: string | null;
-  reviewScore: string | null;
-  reviewLink: string | null;
-  fileRefs: string[];
-  suffixLabels: string[];
-}
-
-// Normalize string for comparison
-function normalize(s: string): string {
-  return s.trim().toLowerCase();
-}
+import { 
+  CatalogModel, 
+  useSearchIndex, 
+  useFilteredModels 
+} from "@/hooks/useCatalogSearch";
 
 // Parse price for display
 function parsePrice(priceRaw: string | null): { priceDisplay: string | null; priceValue: number | null } {
@@ -159,14 +140,17 @@ export default function Catalog() {
   const [useRemoteSource, setUseRemoteSource] = useState(false);
 
   // Debounce search input for performance
-  const debouncedSearch = useDebouncedValue(searchQuery, 200);
+  const debouncedSearch = useDebouncedValue(searchQuery, 250);
 
   // Fetch ALL models
-  const { data: models = [], isLoading, refetch } = useAllCatalogModels();
+  const { data: models = [], isLoading } = useAllCatalogModels();
   const { data: indexMeta } = useIndexMetadata();
   const syncMutation = useSyncSquiglinkWithOptions();
 
-  // Derive unique brands from models
+  // Build precomputed search index (lowercase fields computed once)
+  const indexedModels = useSearchIndex(models);
+
+  // Derive unique brands from models (stable, only recomputes when models change)
   const brands = useMemo(() => {
     const uniqueBrands = [...new Set(models.map(m => m.brand))];
     return uniqueBrands.sort((a, b) => a.localeCompare(b));
@@ -178,39 +162,16 @@ export default function Catalog() {
     return uniqueTypes.sort();
   }, [models]);
 
-  // Filter models with debounced search - with performance tracking
-  const filteredResults = useMemo(() => {
+  // Filter models using precomputed index
+  const filteredResults = useFilteredModels(indexedModels, brandFilter, typeFilter, debouncedSearch);
+
+  // Track filter time for performance metrics
+  useEffect(() => {
     const start = performance.now();
-    
-    let filtered = models;
-    
-    if (brandFilter && brandFilter !== "all") {
-      const normalizedBrandFilter = normalize(brandFilter);
-      filtered = filtered.filter(m => normalize(m.brand) === normalizedBrandFilter);
-    }
-    
-    if (typeFilter && typeFilter !== "all") {
-      const normalizedTypeFilter = normalize(typeFilter);
-      filtered = filtered.filter(m => {
-        if (!m.type || m.type === "unknown") return false;
-        return normalize(m.type) === normalizedTypeFilter;
-      });
-    }
-    
-    if (debouncedSearch.trim()) {
-      const normalizedSearch = normalize(debouncedSearch);
-      filtered = filtered.filter(m => 
-        normalize(m.brand).includes(normalizedSearch) ||
-        normalize(m.model).includes(normalizedSearch) ||
-        normalize(m.displayName).includes(normalizedSearch)
-      );
-    }
-    
+    // The filtering already happened in useFilteredModels
     const end = performance.now();
     perfTracker.recordFilterTime(end - start);
-    
-    return filtered;
-  }, [models, brandFilter, typeFilter, debouncedSearch]);
+  }, [filteredResults]);
 
   // Track models loaded
   useEffect(() => {
@@ -219,18 +180,11 @@ export default function Catalog() {
     }
   }, [models.length]);
 
-  // Debug info
+  // Debug info (only computed when panel is open)
   const debugInfo = useMemo(() => {
     if (!showDevPanel) return null;
     
     const modelsWithNullPrice = models.filter(m => m.priceRaw === null).length;
-    const first3 = models.slice(0, 3).map(m => ({
-      brand: m.brand,
-      model: m.model,
-      priceRaw: m.priceRaw,
-      priceDisplay: m.priceDisplay,
-      fileRefsLength: m.fileRefs.length,
-    }));
     
     let parsedVariants = null;
     if (lastClickedModel && lastClickedModel.fileRefs.length > 1) {
@@ -242,7 +196,6 @@ export default function Catalog() {
       totalModels: models.length,
       uniqueBrands: brands.length,
       modelsWithNullPrice,
-      first3,
       lastClickedModel,
       parsedVariants,
     };
@@ -282,7 +235,7 @@ export default function Catalog() {
 
   return (
     <div className="min-h-screen">
-      {/* Header Section - more whitespace */}
+      {/* Header Section */}
       <div className="container-full py-16 sm:py-20">
         <p className="label mb-3">Catalog</p>
         <h1 className="mb-4">All Models</h1>
@@ -297,7 +250,7 @@ export default function Catalog() {
         </p>
       </div>
 
-      {/* Search & Filters - cleaner */}
+      {/* Search & Filters */}
       <div className="container-full pb-10">
         <div className="flex flex-col gap-4">
           {/* Main Search */}
@@ -398,19 +351,13 @@ export default function Catalog() {
         </div>
       )}
 
-      {/* Results Count */}
-      <div className="container-full pb-4 min-h-[24px]">
-        <p className="text-xs text-muted-foreground">
-          {hasActiveFilters ? `${filteredResults.length} results` : ""}
-        </p>
-      </div>
-
       {/* Product Grid */}
       <div className="container-full pb-20">
         <VirtualizedModelGrid
           models={filteredResults}
           isLoading={isLoading}
           onModelSelect={handleModelSelect}
+          totalCount={models.length}
         />
       </div>
 

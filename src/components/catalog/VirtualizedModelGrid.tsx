@@ -1,4 +1,4 @@
-import { useRef, useMemo, useCallback, memo } from 'react';
+import { useRef, useMemo, useCallback, memo, useState, useEffect } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Headphones, Ear } from 'lucide-react';
 import { CatalogCardSkeleton } from '@/components/ui/skeleton';
@@ -17,18 +17,19 @@ interface VirtualizedModelGridProps {
   models: CatalogModel[];
   isLoading: boolean;
   onModelSelect: (model: CatalogModel) => void;
+  totalCount?: number;
 }
-
-// Grid configuration based on viewport
-const COLUMNS = {
-  sm: 1,
-  md: 2,
-  lg: 3,
-  xl: 4,
-};
 
 const ROW_HEIGHT = 140;
 const GAP = 16;
+
+// Breakpoints for responsive columns
+function getColumns(width: number): number {
+  if (width >= 1280) return 4;
+  if (width >= 1024) return 3;
+  if (width >= 640) return 2;
+  return 1;
+}
 
 // Memoized icon component
 const TypeIcon = memo(function TypeIcon({ type }: { type: string }) {
@@ -36,7 +37,7 @@ const TypeIcon = memo(function TypeIcon({ type }: { type: string }) {
   return <Headphones className="w-5 h-5" />;
 });
 
-// Memoized ModelCard component
+// Memoized ModelCard component with stable props
 interface ModelCardProps {
   model: CatalogModel;
   onSelect: (model: CatalogModel) => void;
@@ -79,20 +80,30 @@ const ModelCard = memo(function ModelCard({ model, onSelect }: ModelCardProps) {
 export const VirtualizedModelGrid = memo(function VirtualizedModelGrid({ 
   models, 
   isLoading, 
-  onModelSelect 
+  onModelSelect,
+  totalCount 
 }: VirtualizedModelGridProps) {
   const parentRef = useRef<HTMLDivElement>(null);
+  const [columns, setColumns] = useState(() => 
+    typeof window !== 'undefined' ? getColumns(window.innerWidth) : 2
+  );
 
-  // Determine columns based on container width - memoized
-  const columns = useMemo(() => {
-    if (typeof window === 'undefined') return COLUMNS.md;
-    const width = window.innerWidth;
-    if (width >= 1280) return COLUMNS.xl;
-    if (width >= 1024) return COLUMNS.lg;
-    if (width >= 640) return COLUMNS.md;
-    return COLUMNS.sm;
+  // Responsive columns with ResizeObserver
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const updateColumns = () => {
+      setColumns(getColumns(window.innerWidth));
+    };
+
+    // Initial check
+    updateColumns();
+
+    // Listen for resize
+    window.addEventListener('resize', updateColumns, { passive: true });
+    return () => window.removeEventListener('resize', updateColumns);
   }, []);
-  
+
   const rowCount = useMemo(() => Math.ceil(models.length / columns), [models.length, columns]);
 
   // Stable estimateSize function
@@ -102,8 +113,17 @@ export const VirtualizedModelGrid = memo(function VirtualizedModelGrid({
     count: rowCount,
     getScrollElement: () => parentRef.current,
     estimateSize,
-    overscan: 5,
+    overscan: 3, // Render 3 extra rows above/below viewport
   });
+
+  // Stable row renderer
+  const getRowModels = useCallback(
+    (rowIndex: number) => {
+      const startIndex = rowIndex * columns;
+      return models.slice(startIndex, startIndex + columns);
+    },
+    [models, columns]
+  );
 
   if (isLoading) {
     return (
@@ -126,56 +146,71 @@ export const VirtualizedModelGrid = memo(function VirtualizedModelGrid({
   }
 
   // For smaller datasets, use simple grid (avoids virtualization overhead)
-  if (models.length <= 50) {
+  if (models.length <= 40) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {models.map((model) => (
-          <ModelCard
-            key={model.id}
-            model={model}
-            onSelect={onModelSelect}
-          />
-        ))}
-      </div>
+      <>
+        {totalCount && models.length < totalCount && (
+          <p className="text-xs text-muted-foreground mb-4">
+            Showing {models.length.toLocaleString()} of {totalCount.toLocaleString()}
+          </p>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {models.map((model) => (
+            <ModelCard
+              key={model.id}
+              model={model}
+              onSelect={onModelSelect}
+            />
+          ))}
+        </div>
+      </>
     );
   }
 
   // Virtualized grid for large datasets
-  return (
-    <div
-      ref={parentRef}
-      className="h-[70vh] overflow-auto"
-      style={{ contain: 'strict' }}
-    >
-      <div
-        className="relative w-full"
-        style={{ height: `${virtualizer.getTotalSize()}px` }}
-      >
-        {virtualizer.getVirtualItems().map((virtualRow) => {
-          const startIndex = virtualRow.index * columns;
-          const rowModels = models.slice(startIndex, startIndex + columns);
+  const virtualItems = virtualizer.getVirtualItems();
 
-          return (
-            <div
-              key={virtualRow.key}
-              className="absolute top-0 left-0 w-full grid gap-4"
-              style={{
-                height: `${virtualRow.size}px`,
-                transform: `translateY(${virtualRow.start}px)`,
-                gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-              }}
-            >
-              {rowModels.map((model) => (
-                <ModelCard
-                  key={model.id}
-                  model={model}
-                  onSelect={onModelSelect}
-                />
-              ))}
-            </div>
-          );
-        })}
+  return (
+    <>
+      {totalCount && (
+        <p className="text-xs text-muted-foreground mb-4">
+          Showing {models.length.toLocaleString()} of {totalCount.toLocaleString()}
+        </p>
+      )}
+      <div
+        ref={parentRef}
+        className="h-[70vh] overflow-auto scrollbar-hide"
+        style={{ contain: 'strict' }}
+      >
+        <div
+          className="relative w-full"
+          style={{ height: `${virtualizer.getTotalSize()}px` }}
+        >
+          {virtualItems.map((virtualRow) => {
+            const rowModels = getRowModels(virtualRow.index);
+
+            return (
+              <div
+                key={virtualRow.key}
+                className="absolute top-0 left-0 w-full grid gap-4"
+                style={{
+                  height: `${virtualRow.size}px`,
+                  transform: `translateY(${virtualRow.start}px)`,
+                  gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+                }}
+              >
+                {rowModels.map((model) => (
+                  <ModelCard
+                    key={model.id}
+                    model={model}
+                    onSelect={onModelSelect}
+                  />
+                ))}
+              </div>
+            );
+          })}
+        </div>
       </div>
-    </div>
+    </>
   );
 });
