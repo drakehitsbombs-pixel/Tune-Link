@@ -32,12 +32,12 @@
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 96%;
 
-    /* Subtle borders - less visible */
+    /* Subtle borders */
     --border: 0 0% 14%;
     --input: 0 0% 14%;
     --ring: 38 92% 50%;
 
-    /* Larger radius system */
+    /* Radius system */
     --radius: 1rem;
     --radius-lg: 1rem;
     --radius-md: 0.75rem;
@@ -58,11 +58,12 @@
     --warning: 45 93% 47%;
     --warning-foreground: 0 0% 4%;
     
-    /* Subtle shadows */
+    /* Shadows */
     --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.3);
     --shadow-md: 0 4px 12px -2px hsl(0 0% 0% / 0.4);
     --shadow-lg: 0 8px 24px -4px hsl(0 0% 0% / 0.5);
     --shadow-glow: 0 0 24px -4px hsl(38 92% 50% / 0.2);
+    --shadow-lift: 0 12px 32px -8px hsl(0 0% 0% / 0.6);
   }
 
   .dark {
@@ -123,7 +124,7 @@
     @apply max-w-7xl mx-auto px-6 sm:px-8;
   }
 
-  /* Surface styles - softer cards */
+  /* Surface styles */
   .surface {
     @apply bg-card rounded-2xl;
     box-shadow: var(--shadow-md);
@@ -134,17 +135,23 @@
     box-shadow: var(--shadow-lg);
   }
 
+  /* Interactive surface with hover lift + glow */
   .surface-interactive {
-    @apply bg-card rounded-2xl transition-all duration-200;
+    @apply bg-card rounded-2xl transition-all duration-200 ease-out;
     box-shadow: var(--shadow-md);
   }
 
   .surface-interactive:hover {
-    box-shadow: var(--shadow-lg);
     transform: translateY(-2px);
+    box-shadow: var(--shadow-lift), 0 0 0 1px hsl(var(--primary) / 0.1);
   }
 
-  /* Minimal text gradient */
+  .surface-interactive:active {
+    transform: translateY(0);
+    transition-duration: 100ms;
+  }
+
+  /* Text gradient */
   .text-gradient {
     @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-amber-400;
   }
@@ -154,7 +161,7 @@
     box-shadow: var(--shadow-glow);
   }
 
-  /* Status badges - cleaner */
+  /* Status badges */
   .status-received {
     @apply bg-muted text-muted-foreground;
   }
@@ -178,15 +185,232 @@
   }
 }
 
-/* Subtle background pattern */
+/* ============================================
+   AMBIENT BACKGROUND MOTION
+   Slow-moving gradient layer
+   ============================================ */
+
+.bg-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-ambient::before {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background: 
+    radial-gradient(ellipse 80% 60% at 20% 30%, hsl(38 92% 50% / 0.03) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 80% at 80% 70%, hsl(38 92% 50% / 0.02) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 50% at 50% 50%, hsl(0 0% 100% / 0.01) 0%, transparent 40%);
+  animation: ambient-drift 60s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes ambient-drift {
+  0%, 100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(2%, 1%) rotate(0.5deg);
+  }
+  50% {
+    transform: translate(-1%, 2%) rotate(-0.3deg);
+  }
+  75% {
+    transform: translate(-2%, -1%) rotate(0.2deg);
+  }
+}
+
+/* Noise texture overlay */
+.bg-noise {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  pointer-events: none;
+  opacity: 0.015;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+}
+
+/* Subtle grid background */
 .bg-grid {
   background-image: 
-    linear-gradient(to right, hsl(var(--border) / 0.4) 1px, transparent 1px),
-    linear-gradient(to bottom, hsl(var(--border) / 0.4) 1px, transparent 1px);
+    linear-gradient(to right, hsl(var(--border) / 0.3) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--border) / 0.3) 1px, transparent 1px);
   background-size: 80px 80px;
 }
 
-/* Audio waveform animation */
+/* ============================================
+   CARD HOVER ANIMATIONS
+   Snappy lift + subtle glow
+   ============================================ */
+
+.card-hover {
+  @apply transition-all duration-200 ease-out;
+}
+
+.card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: 
+    0 16px 40px -12px hsl(0 0% 0% / 0.5),
+    0 0 0 1px hsl(var(--primary) / 0.08),
+    0 0 20px -8px hsl(var(--primary) / 0.15);
+}
+
+.card-hover:active {
+  transform: translateY(-1px);
+  transition-duration: 75ms;
+}
+
+/* ============================================
+   MODAL / DIALOG ANIMATIONS
+   Quick and clean open/close
+   ============================================ */
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes modal-out {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+}
+
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes overlay-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* Apply to Radix dialogs */
+[data-state="open"][data-radix-dialog-overlay],
+[data-state="open"][data-radix-alert-dialog-overlay] {
+  animation: overlay-in 150ms ease-out;
+}
+
+[data-state="closed"][data-radix-dialog-overlay],
+[data-state="closed"][data-radix-alert-dialog-overlay] {
+  animation: overlay-out 100ms ease-in;
+}
+
+[data-state="open"][data-radix-dialog-content],
+[data-state="open"][data-radix-alert-dialog-content] {
+  animation: modal-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-state="closed"][data-radix-dialog-content],
+[data-state="closed"][data-radix-alert-dialog-content] {
+  animation: modal-out 150ms ease-in;
+}
+
+/* ============================================
+   TOAST ANIMATIONS
+   Small "Copied" confirmation
+   ============================================ */
+
+@keyframes toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-slide-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+  }
+}
+
+/* Sonner toast styling */
+[data-sonner-toast] {
+  --toast-bg: hsl(var(--card));
+  --toast-border: hsl(var(--border));
+  --toast-color: hsl(var(--foreground));
+}
+
+[data-sonner-toast][data-mounted="true"] {
+  animation: toast-slide-in 250ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-sonner-toast][data-removed="true"] {
+  animation: toast-slide-out 200ms ease-in forwards;
+}
+
+/* ============================================
+   DRAWER / SHEET ANIMATIONS
+   Smooth slide transitions
+   ============================================ */
+
+@keyframes drawer-slide-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes drawer-slide-out-right {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes drawer-slide-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes drawer-slide-in-bottom {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+/* ============================================
+   BUTTON INTERACTIONS
+   ============================================ */
+
+.btn-interactive {
+  @apply transition-all duration-150 ease-out;
+}
+
+.btn-interactive:hover {
+  transform: translateY(-1px);
+}
+
+.btn-interactive:active {
+  transform: translateY(0) scale(0.98);
+  transition-duration: 75ms;
+}
+
+/* ============================================
+   AUDIO WAVEFORM ANIMATION
+   ============================================ */
+
 @keyframes wave {
   0%, 100% { transform: scaleY(0.5); }
   50% { transform: scaleY(1); }
@@ -202,21 +426,57 @@
 .wave-bar:nth-child(4) { animation-delay: 0.3s; }
 .wave-bar:nth-child(5) { animation-delay: 0.4s; }
 
-/* Panel animations */
-@keyframes slideInFromTop {
-  from { opacity: 0; transform: translateY(-8px); }
+/* ============================================
+   FADE ANIMATIONS
+   ============================================ */
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes fadeInScale {
-  from { opacity: 0; transform: scale(0.98); }
-  to { opacity: 1; transform: scale(1); }
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.animate-slide-in-top {
-  animation: slideInFromTop 0.2s ease-out;
+.animate-fade-in {
+  animation: fade-in 0.4s ease-out forwards;
 }
 
-.animate-fade-scale {
-  animation: fadeInScale 0.2s ease-out;
+.animate-fade-up {
+  animation: fade-up 0.5s ease-out forwards;
+}
+
+/* ============================================
+   REDUCED MOTION
+   Respect user preferences
+   ============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .bg-ambient::before {
+    animation: none;
+  }
+
+  .wave-bar {
+    animation: none;
+  }
+
+  .surface-interactive:hover,
+  .card-hover:hover,
+  .btn-interactive:hover {
+    transform: none;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
 }

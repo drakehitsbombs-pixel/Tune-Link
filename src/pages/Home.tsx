@@ -56,7 +56,7 @@ export default function Home() {
           {/* Mode Selection Cards */}
           <div className="grid md:grid-cols-2 gap-6 lg:gap-8 max-w-2xl mx-auto">
             <Link to="/viewer?mode=simple" className="block">
-              <div className="surface surface-interactive p-8 h-full text-left">
+              <div className="surface card-hover p-8 h-full text-left">
                 <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-5">
                   <Sparkles className="w-5 h-5 text-primary" />
                 </div>
@@ -69,7 +69,7 @@ export default function Home() {
             </Link>
 
             <Link to="/viewer?mode=pro" className="block">
-              <div className="surface surface-interactive p-8 h-full text-left">
+              <div className="surface card-hover p-8 h-full text-left">
                 <div className="w-12 h-12 rounded-xl bg-secondary flex items-center justify-center mb-5">
                   <Zap className="w-5 h-5 text-foreground" />
                 </div>
@@ -118,7 +118,7 @@ export default function Home() {
             </Link>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl mx-auto">
-            {modelsLoading ? (
+              {modelsLoading ? (
               Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="surface p-5 flex items-center gap-4">
                   <Skeleton className="w-11 h-11 rounded-xl" />
@@ -131,7 +131,7 @@ export default function Home() {
             ) : popularModels && popularModels.length > 0 ? (
               popularModels.map((model) => (
                 <Link key={model.id} to={`/viewer/${model.id}`}>
-                  <div className="surface surface-interactive p-5 flex items-center gap-4">
+                  <div className="surface card-hover p-5 flex items-center gap-4">
                     <div className="w-11 h-11 rounded-xl bg-secondary flex items-center justify-center shrink-0">
                       {getTypeIcon(model.type)}
                     </div>

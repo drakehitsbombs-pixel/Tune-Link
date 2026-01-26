@@ -25,8 +25,10 @@ export function Layout() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      {/* Subtle grid background */}
-      <div className="fixed inset-0 -z-10 bg-grid opacity-50" />
+      {/* Ambient motion background */}
+      <div className="bg-ambient" aria-hidden="true" />
+      <div className="bg-noise" aria-hidden="true" />
+      <div className="fixed inset-0 -z-10 bg-grid opacity-40" aria-hidden="true" />
       
       {/* Navigation */}
       <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-xl">

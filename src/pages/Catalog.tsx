@@ -442,7 +442,7 @@ export default function Catalog() {
                 <button
                   key={model.id}
                   onClick={() => handleModelSelect(model)}
-                  className="group text-left p-6 rounded-2xl bg-card/40 hover:bg-card transition-all duration-200 relative"
+                  className="group text-left p-6 rounded-2xl bg-card/40 card-hover relative"
                 >
                   {/* Variants indicator */}
                   {model.fileRefs.length > 1 && (

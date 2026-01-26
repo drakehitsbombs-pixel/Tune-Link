@@ -9,8 +9,10 @@ import { FAQSection } from "@/components/home/FAQSection";
 const Index = () => {
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      {/* Subtle grid background */}
-      <div className="fixed inset-0 -z-10 bg-grid opacity-40" />
+      {/* Ambient motion background */}
+      <div className="bg-ambient" aria-hidden="true" />
+      <div className="bg-noise" aria-hidden="true" />
+      <div className="fixed inset-0 -z-10 bg-grid opacity-30" aria-hidden="true" />
       
       <Header />
       <main className="flex-1 pt-16">
