@@ -9,16 +9,18 @@ export const TopNav = memo(function TopNav() {
 
   return (
     <nav className="flex items-center justify-between py-4 sm:py-5 flex-shrink-0">
-      {/* Left */}
-      <Link 
-        to="/catalog" 
-        className="nav-link text-[hsl(var(--accent))] hover:opacity-70 transition-opacity"
-      >
-        Catalog
-      </Link>
+      {/* Left - single item */}
+      <div className="flex-1 flex justify-start">
+        <Link 
+          to="/catalog" 
+          className="nav-link text-[hsl(var(--accent))] hover:opacity-70 transition-opacity"
+        >
+          Catalog
+        </Link>
+      </div>
       
-      {/* Center */}
-      <div className="flex items-center gap-10 sm:gap-16">
+      {/* Center - evenly spaced */}
+      <div className="flex items-center gap-8 sm:gap-12">
         <Link 
           to="/viewer" 
           className="nav-link text-[hsl(var(--accent))] hover:opacity-70 transition-opacity"
@@ -33,8 +35,8 @@ export const TopNav = memo(function TopNav() {
         </Link>
       </div>
       
-      {/* Right */}
-      <div className="flex items-center gap-6">
+      {/* Right - group */}
+      <div className="flex-1 flex items-center justify-end gap-5 sm:gap-6">
         <Link 
           to="/library" 
           className="nav-link text-[hsl(var(--accent))] hover:opacity-70 transition-opacity hidden sm:block"

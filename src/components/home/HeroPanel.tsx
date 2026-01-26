@@ -28,7 +28,7 @@ export const HeroPanel = memo(function HeroPanel({
       </div>
       
       {/* Bottom wave strip - full bleed, flush with panel edge */}
-      <div className="mt-auto" style={{ margin: '0 clamp(-24px, -4vw, -48px)' }}>
+      <div className="mt-auto -mx-[clamp(24px,4vw,48px)]">
         <BottomWaveStrip prefersReducedMotion={prefersReducedMotion} />
       </div>
     </div>
