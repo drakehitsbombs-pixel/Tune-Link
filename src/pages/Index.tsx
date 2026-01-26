@@ -8,13 +8,13 @@ import { FAQSection } from "@/components/home/FAQSection";
 
 const Index = () => {
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="flex-1 pt-16">
+      <main className="flex-1 pt-[60px]">
         <HeroSection />
         <HowItWorks />
-        <PackagesSection />
         <TestimonialsSection />
+        <PackagesSection />
         <FAQSection />
       </main>
       <Footer />

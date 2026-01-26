@@ -1,5 +1,3 @@
-import { Star } from "lucide-react";
-
 const testimonials = [
   {
     name: "Alex M.",
@@ -20,39 +18,22 @@ const testimonials = [
 
 export function TestimonialsSection() {
   return (
-    <section className="section bg-card/20">
-      <div className="container-wide">
-        <div className="text-center mb-16">
-          <p className="text-lg text-muted-foreground mb-6">
-            Trusted by listeners who want better sound without the headache.
-          </p>
-          <div className="flex items-center justify-center gap-1">
-            {[...Array(5)].map((_, i) => (
-              <Star key={i} className="w-5 h-5 fill-primary text-primary" />
-            ))}
-          </div>
-        </div>
+    <section className="py-24 sm:py-32 bg-card">
+      <div className="max-w-4xl mx-auto px-8">
+        <h2 className="text-sm font-medium text-muted-foreground mb-16 uppercase tracking-wider">
+          What people say
+        </h2>
         
-        <div className="grid md:grid-cols-3 gap-6 lg:gap-8">
+        <div className="grid gap-12 sm:gap-16">
           {testimonials.map((testimonial, index) => (
-            <div 
-              key={index} 
-              className="surface p-8 animate-fade-in"
-              style={{ animationDelay: `${index * 0.1}s` }}
-            >
-              <p className="text-foreground mb-8 leading-relaxed text-lg">
+            <div key={index} className="border-l-2 border-primary pl-6">
+              <p className="text-lg text-foreground mb-4 leading-relaxed">
                 "{testimonial.quote}"
               </p>
-              <div className="flex items-center gap-4">
-                <div className="w-11 h-11 rounded-full bg-primary/15 flex items-center justify-center">
-                  <span className="text-primary font-semibold">
-                    {testimonial.name.charAt(0)}
-                  </span>
-                </div>
-                <div>
-                  <p className="font-medium">{testimonial.name}</p>
-                  <p className="text-sm text-muted-foreground">{testimonial.gear}</p>
-                </div>
+              <div className="text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">{testimonial.name}</span>
+                <span className="mx-2">·</span>
+                <span>{testimonial.gear}</span>
               </div>
             </div>
           ))}
