@@ -100,9 +100,10 @@ export default function Home() {
 
           {/* Poster Content - centered */}
           <div className="flex-1 flex flex-col items-center justify-center px-6 sm:px-12 py-8">
-            {/* Wordmark - poster scale, ultra tight */}
-            <h1 className="font-wordmark text-[4.5rem] sm:text-[7rem] md:text-[9rem] lg:text-[12rem] xl:text-[15rem] text-foreground text-center mb-4">
-              TUNELINK
+            {/* Wordmark - split graphic logo with color block */}
+            <h1 className="font-wordmark text-[4.5rem] sm:text-[7rem] md:text-[9rem] lg:text-[12rem] xl:text-[15rem] text-center mb-4 flex items-baseline justify-center">
+              <span className="text-foreground">TUNE</span>
+              <span className="bg-primary text-primary-foreground px-[0.08em] py-[0.02em] -ml-[0.02em]">LINK</span>
             </h1>
 
             {/* Slogan - condensed, deliberate spacing */}
