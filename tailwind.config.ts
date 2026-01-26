@@ -72,10 +72,10 @@ export default {
       },
       borderRadius: {
         "2xl": "1rem",
-        xl: "0.875rem",
-        lg: "0.75rem",
-        md: "0.625rem",
-        sm: "0.5rem",
+        xl: "0.75rem",
+        lg: "0.5rem",
+        md: "0.375rem",
+        sm: "0.25rem",
       },
       spacing: {
         '18': '4.5rem',
@@ -91,11 +91,11 @@ export default {
           to: { height: "0" },
         },
         "fade-in": {
-          from: { opacity: "0", transform: "translateY(10px)" },
+          from: { opacity: "0", transform: "translateY(8px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
         "fade-up": {
-          from: { opacity: "0", transform: "translateY(20px)" },
+          from: { opacity: "0", transform: "translateY(16px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
       },
