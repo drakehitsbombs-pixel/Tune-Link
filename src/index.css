@@ -14,6 +14,14 @@
     --color-paper: 45 10% 95%;      /* #F2F2F0 - panel white */
     --color-canvas: 40 5% 88%;      /* Background */
     
+    /* Hero panel tokens */
+    --panel-bg: 45 8% 94%;          /* Off-white panel */
+    --panel-text: 0 0% 7%;          /* Dark text on panel */
+    --accent: 190 100% 50%;         /* Electric cyan */
+    --accent-ink: 0 0% 7%;          /* Text on accent */
+    --bg-video-fallback: 210 15% 8%;
+    --bg-video-overlay: 0 0% 0% / 0.55;
+    
     /* Semantic tokens */
     --background: 40 5% 88%;
     --foreground: 0 0% 7%;
@@ -34,7 +42,6 @@
     --muted: 40 5% 80%;
     --muted-foreground: 0 0% 40%;
 
-    --accent: 190 100% 50%;
     --accent-foreground: 0 0% 0%;
 
     --destructive: 0 72% 51%;
@@ -92,6 +99,14 @@
     --color-paper: 0 0% 10%;
     --color-canvas: 0 0% 6%;
 
+    /* Hero panel tokens - dark */
+    --panel-bg: 0 0% 10%;
+    --panel-text: 0 0% 92%;
+    --accent: 190 100% 55%;
+    --accent-ink: 0 0% 0%;
+    --bg-video-fallback: 0 0% 4%;
+    --bg-video-overlay: 0 0% 0% / 0.6;
+
     --background: 0 0% 6%;
     --foreground: 0 0% 92%;
 
@@ -110,7 +125,6 @@
     --muted: 0 0% 16%;
     --muted-foreground: 0 0% 55%;
 
-    --accent: 190 100% 55%;
     --accent-foreground: 0 0% 0%;
 
     --destructive: 0 72% 51%;
