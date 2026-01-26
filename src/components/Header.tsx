@@ -1,4 +1,4 @@
-import { Headphones, Compass } from "lucide-react";
+import { Headphones, Compass, Database } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 
@@ -12,6 +12,12 @@ export function Header() {
         </Link>
         
         <nav className="flex items-center gap-2">
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/catalog" className="gap-2">
+              <Database className="w-4 h-4" />
+              <span className="hidden sm:inline">Catalog</span>
+            </Link>
+          </Button>
           <Button variant="ghost" size="sm" asChild>
             <Link to="/explore" className="gap-2">
               <Compass className="w-4 h-4" />
