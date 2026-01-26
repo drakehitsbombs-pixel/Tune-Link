@@ -1,14 +1,17 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Search, ChevronDown } from "lucide-react";
+import { Search, ChevronDown, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
+import { useHeadphoneModels } from "@/hooks/useHeadphoneModels";
 import heroVideo from "@/assets/hero-background.mp4";
 
 export default function Home() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [mode, setMode] = useState<"simple" | "pro">("simple");
+  const { data: popularModels, isLoading: modelsLoading } = useHeadphoneModels("", 12);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,8 +118,67 @@ export default function Home() {
 
       {/* Below-fold content */}
       <div className="relative z-10 bg-background">
-        {/* Popular Models Section */}
+        {/* Popular Models Section - Editorial List */}
         <section className="py-20 sm:py-28">
+          <div className="max-w-4xl mx-auto px-6 sm:px-8">
+            <div className="flex items-center justify-between mb-10">
+              <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
+                Popular Models
+              </h2>
+              <Link to="/catalog">
+                <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground text-xs hover:text-foreground">
+                  View all
+                  <ArrowRight className="w-3 h-3" />
+                </Button>
+              </Link>
+            </div>
+
+            {/* Editorial 2-column list */}
+            {modelsLoading ? (
+              <div className="grid md:grid-cols-2 gap-x-12">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="py-4 border-b border-border">
+                    <Skeleton className="h-5 w-3/4 mb-2" />
+                    <Skeleton className="h-3 w-1/3" />
+                  </div>
+                ))}
+              </div>
+            ) : popularModels && popularModels.length > 0 ? (
+              <div className="grid md:grid-cols-2 gap-x-12">
+                {popularModels.map((model) => (
+                  <Link
+                    key={model.id}
+                    to={`/viewer/${model.id}`}
+                    className="group flex items-center justify-between py-4 border-b border-border hover:border-primary/50 transition-colors"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-foreground group-hover:underline underline-offset-4 truncate">
+                        {model.full_name}
+                      </p>
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground mt-0.5">
+                        <span className="capitalize">{model.type}</span>
+                        {model.price && (
+                          <>
+                            <span className="opacity-40">·</span>
+                            <span>{model.price}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 ml-4" />
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12 text-muted-foreground border-y border-border">
+                <p className="text-sm">No models available</p>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Getting Started Section */}
+        <section className="py-20 sm:py-28 border-t border-border">
           <div className="max-w-4xl mx-auto px-6 sm:px-8">
             <div className="flex items-center justify-between mb-12">
               <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
