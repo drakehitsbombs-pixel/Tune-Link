@@ -12,6 +12,8 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
   const [isVisible, setIsVisible] = useState(true);
   const barPhases = useRef<number[]>([]);
   const barSpeeds = useRef<number[]>([]);
+  const mousePos = useRef<{ x: number; y: number } | null>(null);
+  const smoothMouseX = useRef<number | null>(null);
 
   // Handle visibility change to pause animation when tab is hidden
   useEffect(() => {
@@ -28,6 +30,32 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
     barPhases.current = Array.from({ length: count }, () => Math.random() * Math.PI * 2);
     barSpeeds.current = Array.from({ length: count }, () => 0.8 + Math.random() * 0.6); // 0.8-1.4x speed variation
   }, []);
+
+  // Mouse tracking
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || prefersReducedMotion) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      mousePos.current = {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      };
+    };
+
+    const handleMouseLeave = () => {
+      mousePos.current = null;
+    };
+
+    canvas.addEventListener("mousemove", handleMouseMove);
+    canvas.addEventListener("mouseleave", handleMouseLeave);
+
+    return () => {
+      canvas.removeEventListener("mousemove", handleMouseMove);
+      canvas.removeEventListener("mouseleave", handleMouseLeave);
+    };
+  }, [prefersReducedMotion]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -101,8 +129,26 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
 
       const timeSeconds = time * 0.001;
 
+      // Smooth mouse X interpolation for fluid effect
+      const targetMouseX = mousePos.current?.x ?? null;
+      if (targetMouseX !== null) {
+        if (smoothMouseX.current === null) {
+          smoothMouseX.current = targetMouseX;
+        } else {
+          // Lerp toward target position
+          smoothMouseX.current += (targetMouseX - smoothMouseX.current) * 0.15;
+        }
+      } else {
+        // Fade out smoothly when mouse leaves
+        smoothMouseX.current = null;
+      }
+
+      // Mouse influence radius (in pixels)
+      const mouseRadius = 80;
+
       for (let i = 0; i < barCount; i++) {
         const x = startX + i * (barWidth + barGap);
+        const barCenterX = x + barWidth / 2;
         
         // Multiple sine waves for organic "audio meter" motion
         const phase = barPhases.current[i];
@@ -119,8 +165,20 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
         const normalizedPos = i / (barCount - 1);
         const envelope = 0.6 + 0.4 * Math.sin(normalizedPos * Math.PI);
         
+        // Mouse proximity boost
+        let mouseBoost = 0;
+        if (smoothMouseX.current !== null) {
+          const distance = Math.abs(barCenterX - smoothMouseX.current);
+          if (distance < mouseRadius) {
+            // Smooth falloff using cosine curve
+            const proximity = 1 - (distance / mouseRadius);
+            mouseBoost = proximity * proximity * 0.6; // Quadratic falloff, max 60% boost
+          }
+        }
+        
         const combinedWave = ((wave1 + wave2 + wave3) / 3) * envelope;
-        const barHeight = minBarHeight + combinedWave * (maxBarHeight - minBarHeight);
+        const baseHeight = minBarHeight + combinedWave * (maxBarHeight - minBarHeight);
+        const barHeight = Math.min(maxBarHeight, baseHeight + mouseBoost * maxBarHeight);
         
         // Center bars vertically
         const y = paddingY + (maxBarHeight - barHeight) / 2;
