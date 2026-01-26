@@ -149,14 +149,26 @@ export default function Home() {
             </h1>
           </div>
           
-          {/* Scroll marquee bar at bottom */}
-          <div className="bg-primary overflow-hidden flex-shrink-0">
-            <div className="flex animate-marquee whitespace-nowrap py-2">
-              {[...Array(24)].map((_, i) => (
-                <span key={i} className="mx-6 nav-link text-[10px] sm:text-[11px] text-primary-foreground/80 flex items-center gap-2.5">
-                  <span className="w-1 h-1 rounded-full bg-primary-foreground/50" />
-                  scroll down
-                </span>
+          {/* Ticker strip - flush bottom, full width */}
+          <div 
+            className="overflow-hidden flex-shrink-0 w-full"
+            style={{ backgroundColor: '#1A4DFF' }}
+          >
+            <div className="ticker-track flex whitespace-nowrap py-2.5">
+              {/* Duplicate content for seamless loop */}
+              {[0, 1].map((set) => (
+                <div key={set} className="ticker-content flex shrink-0">
+                  {[...Array(12)].map((_, i) => (
+                    <span 
+                      key={i} 
+                      className="nav-link text-[11px] flex items-center px-6"
+                      style={{ color: '#111111' }}
+                    >
+                      scroll down
+                      <span className="mx-6 text-[8px]">•</span>
+                    </span>
+                  ))}
+                </div>
               ))}
             </div>
           </div>
