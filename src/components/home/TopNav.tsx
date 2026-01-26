@@ -4,55 +4,49 @@ import { ThemeToggle } from "@/components/nav/ThemeToggle";
 import { UserMenu } from "@/components/nav/UserMenu";
 import { useAuthContext } from "@/contexts/AuthContext";
 
+const NavLink = memo(function NavLink({ 
+  to, 
+  children, 
+  className = "" 
+}: { 
+  to: string; 
+  children: React.ReactNode; 
+  className?: string;
+}) {
+  return (
+    <Link 
+      to={to} 
+      className={`text-xs font-medium uppercase tracking-[0.1em] text-[hsl(var(--accent))] hover:opacity-60 transition-opacity duration-150 ${className}`}
+    >
+      {children}
+    </Link>
+  );
+});
+
 export const TopNav = memo(function TopNav() {
   const { user } = useAuthContext();
 
   return (
     <nav className="flex items-center justify-between">
-      {/* Left - single item */}
+      {/* Left */}
       <div className="flex-1 flex justify-start">
-        <Link 
-          to="/catalog" 
-          className="nav-link text-[hsl(var(--accent))] hover:opacity-70 transition-opacity"
-        >
-          Catalog
-        </Link>
+        <NavLink to="/catalog">Catalog</NavLink>
       </div>
       
-      {/* Center - evenly spaced */}
-      <div className="flex items-center gap-8 sm:gap-12">
-        <Link 
-          to="/viewer" 
-          className="nav-link text-[hsl(var(--accent))] hover:opacity-70 transition-opacity"
-        >
-          Viewer
-        </Link>
-        <Link 
-          to="/explore" 
-          className="nav-link text-[hsl(var(--accent))] hover:opacity-70 transition-opacity"
-        >
-          Explore
-        </Link>
+      {/* Center */}
+      <div className="flex items-center gap-6 sm:gap-10">
+        <NavLink to="/viewer">Viewer</NavLink>
+        <NavLink to="/explore">Explore</NavLink>
       </div>
       
-      {/* Right - group */}
-      <div className="flex-1 flex items-center justify-end gap-5 sm:gap-6">
-        <Link 
-          to="/library" 
-          className="nav-link text-[hsl(var(--accent))] hover:opacity-70 transition-opacity hidden sm:block"
-        >
-          Library
-        </Link>
+      {/* Right */}
+      <div className="flex-1 flex items-center justify-end gap-4 sm:gap-5">
+        <NavLink to="/library" className="hidden sm:block">Library</NavLink>
         <ThemeToggle />
         {user ? (
           <UserMenu />
         ) : (
-          <Link 
-            to="/auth" 
-            className="nav-link text-[hsl(var(--accent))] hover:opacity-70 transition-opacity"
-          >
-            Sign In
-          </Link>
+          <NavLink to="/auth">Sign In</NavLink>
         )}
       </div>
     </nav>
