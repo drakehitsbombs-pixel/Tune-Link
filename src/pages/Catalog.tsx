@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { 
@@ -30,6 +30,7 @@ import { VariantSelectorModal } from "@/components/catalog/VariantSelectorModal"
 import { parseVariants } from "@/lib/variantParser";
 import { useDebouncedValue } from "@/hooks/useDebounce";
 import { VirtualizedModelGrid } from "@/components/catalog/VirtualizedModelGrid";
+import { perfTracker } from "@/components/dev/PerformanceMetrics";
 
 // Types
 interface CatalogModel {
@@ -177,9 +178,11 @@ export default function Catalog() {
     return uniqueTypes.sort();
   }, [models]);
 
-  // Filter models with debounced search
+  // Filter models with debounced search - with performance tracking
   const filteredResults = useMemo(() => {
-    let filtered = [...models];
+    const start = performance.now();
+    
+    let filtered = models;
     
     if (brandFilter && brandFilter !== "all") {
       const normalizedBrandFilter = normalize(brandFilter);
@@ -203,8 +206,18 @@ export default function Catalog() {
       );
     }
     
+    const end = performance.now();
+    perfTracker.recordFilterTime(end - start);
+    
     return filtered;
   }, [models, brandFilter, typeFilter, debouncedSearch]);
+
+  // Track models loaded
+  useEffect(() => {
+    if (models.length > 0) {
+      perfTracker.recordModelsLoaded(models.length);
+    }
+  }, [models.length]);
 
   // Debug info
   const debugInfo = useMemo(() => {

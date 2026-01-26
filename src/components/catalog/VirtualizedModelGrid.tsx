@@ -1,4 +1,4 @@
-import { useRef, useMemo } from 'react';
+import { useRef, useMemo, useCallback, memo } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Headphones, Ear } from 'lucide-react';
 import { CatalogCardSkeleton } from '@/components/ui/skeleton';
@@ -27,36 +27,83 @@ const COLUMNS = {
   xl: 4,
 };
 
-const ROW_HEIGHT = 140; // Approximate height of each card
+const ROW_HEIGHT = 140;
 const GAP = 16;
 
-export function VirtualizedModelGrid({ models, isLoading, onModelSelect }: VirtualizedModelGridProps) {
+// Memoized icon component
+const TypeIcon = memo(function TypeIcon({ type }: { type: string }) {
+  if (type === 'iem') return <Ear className="w-5 h-5" />;
+  return <Headphones className="w-5 h-5" />;
+});
+
+// Memoized ModelCard component
+interface ModelCardProps {
+  model: CatalogModel;
+  onSelect: (model: CatalogModel) => void;
+}
+
+const ModelCard = memo(function ModelCard({ model, onSelect }: ModelCardProps) {
+  const handleClick = useCallback(() => onSelect(model), [model, onSelect]);
+  
+  return (
+    <button
+      onClick={handleClick}
+      className="group text-left p-6 rounded-2xl bg-card/40 card-hover relative min-h-[120px]"
+    >
+      {/* Variants indicator */}
+      <span className="absolute top-4 right-4 text-xs text-muted-foreground font-medium min-w-[60px] text-right">
+        {model.fileRefs.length > 1 ? `${model.fileRefs.length} variants` : '\u00A0'}
+      </span>
+
+      {/* Icon */}
+      <div className="w-12 h-12 rounded-xl bg-secondary/50 flex items-center justify-center mb-4 text-muted-foreground group-hover:text-primary transition-colors">
+        <TypeIcon type={model.type} />
+      </div>
+
+      {/* Name */}
+      <h3 className="font-medium text-foreground mb-1 truncate group-hover:text-primary transition-colors leading-6 min-h-[24px]">
+        {model.displayName}
+      </h3>
+
+      {/* Metadata */}
+      <p className="text-sm text-muted-foreground min-h-[20px]">
+        <span className="capitalize">{model.type !== 'unknown' ? model.type : '\u00A0'}</span>
+        {model.priceDisplay && (
+          <span className="ml-2 text-muted-foreground/70">{model.priceDisplay}</span>
+        )}
+      </p>
+    </button>
+  );
+});
+
+export const VirtualizedModelGrid = memo(function VirtualizedModelGrid({ 
+  models, 
+  isLoading, 
+  onModelSelect 
+}: VirtualizedModelGridProps) {
   const parentRef = useRef<HTMLDivElement>(null);
 
-  // Determine columns based on container width
-  const getColumns = () => {
+  // Determine columns based on container width - memoized
+  const columns = useMemo(() => {
     if (typeof window === 'undefined') return COLUMNS.md;
     const width = window.innerWidth;
     if (width >= 1280) return COLUMNS.xl;
     if (width >= 1024) return COLUMNS.lg;
     if (width >= 640) return COLUMNS.md;
     return COLUMNS.sm;
-  };
+  }, []);
+  
+  const rowCount = useMemo(() => Math.ceil(models.length / columns), [models.length, columns]);
 
-  const columns = useMemo(() => getColumns(), []);
-  const rowCount = Math.ceil(models.length / columns);
+  // Stable estimateSize function
+  const estimateSize = useCallback(() => ROW_HEIGHT + GAP, []);
 
   const virtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => ROW_HEIGHT + GAP,
+    estimateSize,
     overscan: 5,
   });
-
-  const getTypeIcon = (type: string) => {
-    if (type === 'iem') return <Ear className="w-5 h-5" />;
-    return <Headphones className="w-5 h-5" />;
-  };
 
   if (isLoading) {
     return (
@@ -87,7 +134,6 @@ export function VirtualizedModelGrid({ models, isLoading, onModelSelect }: Virtu
             key={model.id}
             model={model}
             onSelect={onModelSelect}
-            getTypeIcon={getTypeIcon}
           />
         ))}
       </div>
@@ -124,7 +170,6 @@ export function VirtualizedModelGrid({ models, isLoading, onModelSelect }: Virtu
                   key={model.id}
                   model={model}
                   onSelect={onModelSelect}
-                  getTypeIcon={getTypeIcon}
                 />
               ))}
             </div>
@@ -133,42 +178,4 @@ export function VirtualizedModelGrid({ models, isLoading, onModelSelect }: Virtu
       </div>
     </div>
   );
-}
-
-interface ModelCardProps {
-  model: CatalogModel;
-  onSelect: (model: CatalogModel) => void;
-  getTypeIcon: (type: string) => React.ReactNode;
-}
-
-function ModelCard({ model, onSelect, getTypeIcon }: ModelCardProps) {
-  return (
-    <button
-      onClick={() => onSelect(model)}
-      className="group text-left p-6 rounded-2xl bg-card/40 card-hover relative min-h-[120px]"
-    >
-      {/* Variants indicator - reserved space to prevent layout shift */}
-      <span className="absolute top-4 right-4 text-xs text-muted-foreground font-medium min-w-[60px] text-right">
-        {model.fileRefs.length > 1 ? `${model.fileRefs.length} variants` : '\u00A0'}
-      </span>
-
-      {/* Icon */}
-      <div className="w-12 h-12 rounded-xl bg-secondary/50 flex items-center justify-center mb-4 text-muted-foreground group-hover:text-primary transition-colors">
-        {getTypeIcon(model.type)}
-      </div>
-
-      {/* Name - fixed height to prevent shift */}
-      <h3 className="font-medium text-foreground mb-1 truncate group-hover:text-primary transition-colors leading-6 min-h-[24px]">
-        {model.displayName}
-      </h3>
-
-      {/* Metadata - fixed height */}
-      <p className="text-sm text-muted-foreground min-h-[20px]">
-        <span className="capitalize">{model.type !== 'unknown' ? model.type : '\u00A0'}</span>
-        {model.priceDisplay && (
-          <span className="ml-2 text-muted-foreground/70">{model.priceDisplay}</span>
-        )}
-      </p>
-    </button>
-  );
-}
+});

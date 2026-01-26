@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo, memo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Clock, Headphones, ChevronRight, X, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useModelSearch, addToRecentModels, type SearchableModel, type SearchResult } from "@/hooks/useModelSearch";
+import { useDebouncedValue } from "@/hooks/useDebounce";
 import { cn } from "@/lib/utils";
 import { parseVariants } from "@/lib/variantParser";
 
@@ -29,7 +30,7 @@ interface ModelSearchProps {
   autoFocus?: boolean;
 }
 
-export function ModelSearch({
+export const ModelSearch = memo(function ModelSearch({
   onSelect,
   placeholder = "Search headphones...",
   className,
@@ -42,7 +43,9 @@ export function ModelSearch({
   const [expandedModel, setExpandedModel] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   
-  const { results, isLoading, hasQuery, recentModels } = useModelSearch(query, { limit: 15 });
+  // Debounce search query for performance (250ms)
+  const debouncedQuery = useDebouncedValue(query, 250);
+  const { results, isLoading, hasQuery, recentModels } = useModelSearch(debouncedQuery, { limit: 15 });
 
   // Handle keyboard navigation
   useEffect(() => {
@@ -133,7 +136,7 @@ export function ModelSearch({
               <X className="h-4 w-4" />
             </Button>
           )}
-          {isLoading && (
+          {isLoading && query.length > 0 && (
             <Loader2 className={cn(
               "absolute top-1/2 -translate-y-1/2 animate-spin text-muted-foreground",
               size === "lg" ? "right-4 w-5 h-5" : "right-2 w-4 h-4"
@@ -235,7 +238,7 @@ export function ModelSearch({
       </PopoverContent>
     </Popover>
   );
-}
+});
 
 interface ModelResultItemProps {
   model: SearchableModel;

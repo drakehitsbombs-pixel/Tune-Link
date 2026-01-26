@@ -9,6 +9,7 @@ import { useAuthContext } from "@/contexts/AuthContext";
 import { UsernameSetup } from "@/components/auth/UsernameSetup";
 import { ModelSearch } from "@/components/search/ModelSearch";
 import { BackgroundTuningPanel } from "@/components/dev/BackgroundTuningPanel";
+import { PerformanceMetricsPanel } from "@/components/dev/PerformanceMetrics";
 
 const navLinks = [
   { to: "/viewer", label: "Viewer" },
@@ -36,8 +37,9 @@ export function Layout() {
       <div className="bg-grid" aria-hidden="true" />
       <div className="bg-vignette" aria-hidden="true" />
       
-      {/* Dev-only background tuning panel */}
+      {/* Dev-only panels */}
       <BackgroundTuningPanel />
+      <PerformanceMetricsPanel />
       
       {/* Navigation */}
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/40">
