@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo, memo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Headphones, Ear, ChevronDown, ChevronUp, Sliders, ExternalLink } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,6 +12,12 @@ import { useHeadphoneModels, useHeadphoneBrands } from "@/hooks/useHeadphoneMode
 import { useExploreTunes } from "@/hooks/useTunes";
 import { cn } from "@/lib/utils";
 import type { SearchableModel } from "@/hooks/useModelSearch";
+
+// Memoized type icon getter
+const getTypeIcon = (type: string) => {
+  if (type === "iem") return <Ear className="w-4 h-4" />;
+  return <Headphones className="w-4 h-4" />;
+};
 
 export default function Home() {
   const navigate = useNavigate();
@@ -42,10 +48,20 @@ export default function Home() {
     }
   }, [selectedModel, isProMode, navigate]);
 
-  const getTypeIcon = (type: string) => {
-    if (type === "iem") return <Ear className="w-4 h-4" />;
-    return <Headphones className="w-4 h-4" />;
-  };
+  const handleClearModel = useCallback(() => {
+    setSelectedModel(null);
+  }, []);
+
+  const handleToggleFilters = useCallback(() => {
+    setShowFilters(prev => !prev);
+  }, []);
+
+  const handleScrollToTool = useCallback(() => {
+    document.getElementById('tool-module')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, []);
+
+  // Memoized bar heights for curve preview
+  const curveBarHeights = useMemo(() => [20, 35, 50, 65, 80, 70, 55, 40, 45, 60, 75, 55], []);
 
   return (
     <div className="flex flex-col min-h-[calc(100vh-60px)]">
@@ -72,7 +88,7 @@ export default function Home() {
                 variant="default" 
                 size="lg" 
                 className="gap-2"
-                onClick={() => document.getElementById('tool-module')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                onClick={handleScrollToTool}
               >
                 Search your gear
                 <ArrowRight className="w-4 h-4" />
@@ -94,7 +110,7 @@ export default function Home() {
 
                 {/* Filters Toggle */}
                 <button
-                  onClick={() => setShowFilters(!showFilters)}
+                  onClick={handleToggleFilters}
                   className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-4"
                 >
                   <Sliders className="w-3.5 h-3.5" />
@@ -145,7 +161,7 @@ export default function Home() {
                       <Button 
                         variant="ghost" 
                         size="sm"
-                        onClick={() => setSelectedModel(null)}
+                        onClick={handleClearModel}
                         className="text-xs"
                       >
                         Clear
@@ -156,7 +172,7 @@ export default function Home() {
                     <div className="aspect-[2/1] rounded-lg bg-secondary/30 flex items-center justify-center">
                       <div className="text-center">
                         <div className="w-full h-12 flex items-end justify-center gap-0.5 mb-2">
-                          {[20, 35, 50, 65, 80, 70, 55, 40, 45, 60, 75, 55].map((h, i) => (
+                          {curveBarHeights.map((h, i) => (
                             <div 
                               key={i} 
                               className="w-1.5 bg-primary/40 rounded-t"
