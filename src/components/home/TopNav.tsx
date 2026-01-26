@@ -8,7 +8,7 @@ export const TopNav = memo(function TopNav() {
   const { user } = useAuthContext();
 
   return (
-    <nav className="flex items-center justify-between py-4 sm:py-5 flex-shrink-0">
+    <nav className="flex items-center justify-between">
       {/* Left - single item */}
       <div className="flex-1 flex justify-start">
         <Link 
