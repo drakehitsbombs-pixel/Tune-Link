@@ -4,8 +4,8 @@ import { useProfile, useFollowStatus } from '@/hooks/useProfile';
 import { useUserTunes } from '@/hooks/useTunes';
 import { ProfileHeader } from '@/components/profile/ProfileHeader';
 import { ProfileTabs } from '@/components/profile/ProfileTabs';
+import { ProfileHeaderSkeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function Profile() {
@@ -50,10 +50,11 @@ export default function Profile() {
     }
   };
 
+  // Loading state with skeleton
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="container max-w-4xl">
+        <ProfileHeaderSkeleton />
       </div>
     );
   }

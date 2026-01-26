@@ -1,7 +1,8 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TuneGridTile } from './TuneGridTile';
+import { TuneGridTileSkeleton } from '@/components/ui/skeleton';
 import { Tune } from '@/hooks/useTunes';
-import { Music2, Bookmark, Heart, Loader2 } from 'lucide-react';
+import { Music2, Bookmark, Heart } from 'lucide-react';
 
 interface ProfileTabsProps {
   tunes: Tune[];
@@ -39,8 +40,10 @@ export function ProfileTabs({ tunes, tunesLoading, isOwner, username }: ProfileT
 
       <TabsContent value="tunes" className="mt-6">
         {tunesLoading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 sm:gap-2">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <TuneGridTileSkeleton key={i} />
+            ))}
           </div>
         ) : tunes.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 sm:gap-2">
@@ -88,6 +91,7 @@ export function ProfileTabs({ tunes, tunesLoading, isOwner, username }: ProfileT
   );
 }
 
+// Extracted as a separate named function (not exported as component, just inline JSX)
 function EmptyState({
   icon,
   title,
@@ -98,7 +102,7 @@ function EmptyState({
   description: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
+    <div className="flex flex-col items-center justify-center py-16 text-center min-h-[200px]">
       <div className="text-muted-foreground/30 mb-4">{icon}</div>
       <h3 className="font-display font-semibold mb-2">{title}</h3>
       <p className="text-sm text-muted-foreground max-w-xs">{description}</p>

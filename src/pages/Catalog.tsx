@@ -5,11 +5,7 @@ import {
   Search, 
   Headphones, 
   Ear, 
-  Filter, 
   X, 
-  ChevronRight,
-  Loader2,
-  Database,
   Bug,
   RefreshCw,
   Globe,
@@ -17,10 +13,8 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, CatalogCardSkeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -34,6 +28,8 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { VariantSelectorModal } from "@/components/catalog/VariantSelectorModal";
 import { parseVariants } from "@/lib/variantParser";
+import { useDebouncedValue } from "@/hooks/useDebounce";
+import { VirtualizedModelGrid } from "@/components/catalog/VirtualizedModelGrid";
 
 // Types
 interface CatalogModel {
@@ -52,9 +48,6 @@ interface CatalogModel {
   suffixLabels: string[];
 }
 
-// Virtual list configuration
-const ITEMS_PER_PAGE = 50;
-
 // Normalize string for comparison
 function normalize(s: string): string {
   return s.trim().toLowerCase();
@@ -68,7 +61,6 @@ function parsePrice(priceRaw: string | null): { priceDisplay: string | null; pri
   
   const trimmed = priceRaw.trim();
   
-  // Check for invalid/placeholder values
   if (trimmed === "" || trimmed.includes("?")) {
     return { priceDisplay: null, priceValue: null };
   }
@@ -78,9 +70,7 @@ function parsePrice(priceRaw: string | null): { priceDisplay: string | null; pri
     return { priceDisplay: null, priceValue: null };
   }
   
-  // Check if it starts with $ (valid price format)
   if (trimmed.startsWith("$")) {
-    // Extract numeric value: remove $ and commas
     const numericStr = trimmed.replace(/[$,]/g, "");
     const numericValue = parseFloat(numericStr);
     
@@ -89,18 +79,16 @@ function parsePrice(priceRaw: string | null): { priceDisplay: string | null; pri
     }
   }
   
-  // Try to parse as plain number
   const numericStr = trimmed.replace(/[,]/g, "");
   const numericValue = parseFloat(numericStr);
   if (!isNaN(numericValue) && numericValue > 0) {
     return { priceDisplay: `$${numericValue.toLocaleString()}`, priceValue: numericValue };
   }
   
-  // Invalid price format
   return { priceDisplay: null, priceValue: null };
 }
 
-// Fetch ALL models from database
+// Fetch ALL models from database with extended cache
 function useAllCatalogModels() {
   return useQuery({
     queryKey: ["catalog-all-models"],
@@ -112,7 +100,6 @@ function useAllCatalogModels() {
       
       if (error) throw error;
       
-      // Transform to CatalogModel with price parsing
       return (data || []).map((row): CatalogModel => {
         const { priceDisplay, priceValue } = parsePrice(row.price);
         
@@ -133,7 +120,8 @@ function useAllCatalogModels() {
         };
       });
     },
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 10 * 60 * 1000, // 10 minutes - extended cache
+    gcTime: 30 * 60 * 1000, // 30 minutes garbage collection
   });
 }
 
@@ -151,7 +139,6 @@ function useSyncSquiglinkWithOptions() {
       return data;
     },
     onSuccess: () => {
-      // Invalidate queries to refetch fresh data
       queryClient.invalidateQueries({ queryKey: ["catalog-all-models"] });
       queryClient.invalidateQueries({ queryKey: ["headphone-models"] });
       queryClient.invalidateQueries({ queryKey: ["headphone-brands"] });
@@ -165,18 +152,20 @@ export default function Catalog() {
   const [searchQuery, setSearchQuery] = useState("");
   const [brandFilter, setBrandFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<string>("all");
-  const [page, setPage] = useState(1);
   const [variantDialog, setVariantDialog] = useState<CatalogModel | null>(null);
   const [showDevPanel, setShowDevPanel] = useState(false);
   const [lastClickedModel, setLastClickedModel] = useState<CatalogModel | null>(null);
   const [useRemoteSource, setUseRemoteSource] = useState(false);
 
-  // Fetch ALL models (single source of truth)
+  // Debounce search input for performance
+  const debouncedSearch = useDebouncedValue(searchQuery, 200);
+
+  // Fetch ALL models
   const { data: models = [], isLoading, refetch } = useAllCatalogModels();
   const { data: indexMeta } = useIndexMetadata();
   const syncMutation = useSyncSquiglinkWithOptions();
 
-  // Derive unique brands from models (single source of truth)
+  // Derive unique brands from models
   const brands = useMemo(() => {
     const uniqueBrands = [...new Set(models.map(m => m.brand))];
     return uniqueBrands.sort((a, b) => a.localeCompare(b));
@@ -188,17 +177,15 @@ export default function Catalog() {
     return uniqueTypes.sort();
   }, [models]);
 
-  // Filter models with proper normalization
+  // Filter models with debounced search
   const filteredResults = useMemo(() => {
     let filtered = [...models];
     
-    // Brand filter (case-insensitive, trimmed)
     if (brandFilter && brandFilter !== "all") {
       const normalizedBrandFilter = normalize(brandFilter);
       filtered = filtered.filter(m => normalize(m.brand) === normalizedBrandFilter);
     }
     
-    // Type filter (only filter if user explicitly chose a type)
     if (typeFilter && typeFilter !== "all") {
       const normalizedTypeFilter = normalize(typeFilter);
       filtered = filtered.filter(m => {
@@ -207,9 +194,8 @@ export default function Catalog() {
       });
     }
     
-    // Search filter (case-insensitive, matches brand OR model OR displayName)
-    if (searchQuery.trim()) {
-      const normalizedSearch = normalize(searchQuery);
+    if (debouncedSearch.trim()) {
+      const normalizedSearch = normalize(debouncedSearch);
       filtered = filtered.filter(m => 
         normalize(m.brand).includes(normalizedSearch) ||
         normalize(m.model).includes(normalizedSearch) ||
@@ -218,9 +204,9 @@ export default function Catalog() {
     }
     
     return filtered;
-  }, [models, brandFilter, typeFilter, searchQuery]);
+  }, [models, brandFilter, typeFilter, debouncedSearch]);
 
-  // Debug info for dev panel
+  // Debug info
   const debugInfo = useMemo(() => {
     if (!showDevPanel) return null;
     
@@ -233,7 +219,6 @@ export default function Catalog() {
       fileRefsLength: m.fileRefs.length,
     }));
     
-    // Parse variants for last clicked model
     let parsedVariants = null;
     if (lastClickedModel && lastClickedModel.fileRefs.length > 1) {
       parsedVariants = parseVariants(lastClickedModel.fileRefs, lastClickedModel.suffixLabels);
@@ -249,20 +234,6 @@ export default function Catalog() {
       parsedVariants,
     };
   }, [showDevPanel, models, brands, useRemoteSource, lastClickedModel]);
-
-  // Paginate results
-  const paginatedResults = useMemo(() => {
-    const start = 0;
-    const end = page * ITEMS_PER_PAGE;
-    return filteredResults.slice(start, end);
-  }, [filteredResults, page]);
-
-  const hasMore = paginatedResults.length < filteredResults.length;
-
-  // Reset page when filters change
-  useEffect(() => {
-    setPage(1);
-  }, [searchQuery, brandFilter, typeFilter]);
 
   const handleModelSelect = useCallback((model: CatalogModel) => {
     setLastClickedModel(model);
@@ -287,11 +258,6 @@ export default function Catalog() {
     }
   };
 
-  const getTypeIcon = (type: string) => {
-    if (type === "iem") return <Ear className="w-5 h-5" />;
-    return <Headphones className="w-5 h-5" />;
-  };
-
   const clearFilters = () => {
     setSearchQuery("");
     setBrandFilter("all");
@@ -299,8 +265,6 @@ export default function Catalog() {
   };
 
   const hasActiveFilters = searchQuery || brandFilter !== "all" || typeFilter !== "all";
-
-  // Check if dev mode
   const isDev = import.meta.env.DEV;
 
   return (
@@ -309,8 +273,14 @@ export default function Catalog() {
       <div className="container-full py-12 sm:py-16">
         <div className="max-w-2xl">
           <h1 className="mb-3">All Models</h1>
-          <p className="text-lg text-muted-foreground">
-            <span className="text-foreground font-medium">{models.length.toLocaleString()}</span> headphones and IEMs in the database
+          <p className="text-lg text-muted-foreground min-h-[28px]">
+            {isLoading ? (
+              <Skeleton className="h-5 w-48 inline-block" />
+            ) : (
+              <>
+                <span className="text-foreground font-medium">{models.length.toLocaleString()}</span> headphones and IEMs in the database
+              </>
+            )}
           </p>
         </div>
       </div>
@@ -318,7 +288,7 @@ export default function Catalog() {
       {/* Search & Filters */}
       <div className="container-full pb-8">
         <div className="flex flex-col gap-4">
-          {/* Main Search */}
+          {/* Main Search - debounced */}
           <div className="relative max-w-xl">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
             <Input
@@ -385,7 +355,7 @@ export default function Catalog() {
         </div>
       </div>
 
-      {/* Dev Panel (collapsed by default) */}
+      {/* Dev Panel */}
       {isDev && showDevPanel && debugInfo && (
         <div className="container-full pb-8">
           <div className="surface p-6 space-y-4">
@@ -416,95 +386,33 @@ export default function Catalog() {
         </div>
       )}
 
-      {/* Results Count */}
-      <div className="container-full pb-4">
+      {/* Results Count - fixed height */}
+      <div className="container-full pb-4 min-h-[28px]">
         <p className="text-sm text-muted-foreground">
           {hasActiveFilters ? `${filteredResults.length} results` : ""}
         </p>
       </div>
 
-      {/* Product Grid */}
+      {/* Product Grid - Virtualized for large datasets */}
       <div className="container-full pb-16">
-        {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {Array.from({ length: 12 }).map((_, i) => (
-              <div key={i} className="p-6 rounded-2xl bg-card/50">
-                <Skeleton className="w-12 h-12 rounded-xl mb-4" />
-                <Skeleton className="h-5 w-3/4 mb-2" />
-                <Skeleton className="h-4 w-1/2" />
-              </div>
-            ))}
-          </div>
-        ) : paginatedResults.length > 0 ? (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {paginatedResults.map((model) => (
-                <button
-                  key={model.id}
-                  onClick={() => handleModelSelect(model)}
-                  className="group text-left p-6 rounded-2xl bg-card/40 card-hover relative"
-                >
-                  {/* Variants indicator */}
-                  {model.fileRefs.length > 1 && (
-                    <span className="absolute top-4 right-4 text-xs text-muted-foreground font-medium">
-                      {model.fileRefs.length} variants
-                    </span>
-                  )}
-
-                  {/* Icon */}
-                  <div className="w-12 h-12 rounded-xl bg-secondary/50 flex items-center justify-center mb-4 text-muted-foreground group-hover:text-primary transition-colors">
-                    {getTypeIcon(model.type)}
-                  </div>
-
-                  {/* Name */}
-                  <h3 className="font-medium text-foreground mb-1 truncate group-hover:text-primary transition-colors">
-                    {model.displayName}
-                  </h3>
-
-                  {/* Metadata */}
-                  <p className="text-sm text-muted-foreground">
-                    <span className="capitalize">{model.type !== "unknown" ? model.type : ""}</span>
-                    {model.priceDisplay && (
-                      <span className="ml-2 text-muted-foreground/70">{model.priceDisplay}</span>
-                    )}
-                  </p>
-                </button>
-              ))}
-            </div>
-
-            {/* Load More */}
-            {hasMore && (
-              <div className="flex justify-center mt-12">
-                <Button variant="outline" size="lg" onClick={() => setPage(p => p + 1)}>
-                  Load more
-                </Button>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="text-center py-24">
-            <Headphones className="w-16 h-16 mx-auto mb-6 text-muted-foreground/30" />
-            <h3 className="text-xl font-medium mb-2">No models found</h3>
-            <p className="text-muted-foreground mb-6">
-              {hasActiveFilters ? "Try adjusting your filters" : "Sync the database to load models"}
-            </p>
-            {hasActiveFilters && (
-              <Button variant="outline" onClick={clearFilters}>Clear filters</Button>
-            )}
-          </div>
-        )}
+        <VirtualizedModelGrid
+          models={filteredResults}
+          isLoading={isLoading}
+          onModelSelect={handleModelSelect}
+        />
       </div>
 
-      {/* Variant Selection Dialog */}
+      {/* Variant Selector Modal */}
       {variantDialog && (
         <VariantSelectorModal
-          open={!!variantDialog}
-          onOpenChange={(open) => !open && setVariantDialog(null)}
           modelId={variantDialog.id}
           modelName={variantDialog.displayName}
           fileRefs={variantDialog.fileRefs}
           suffixLabels={variantDialog.suffixLabels}
-          onSelect={(variantIndex) => handleVariantSelect(variantDialog, variantIndex)}
+          open={!!variantDialog}
+          onOpenChange={(open) => !open && setVariantDialog(null)}
+          onSelect={(idx) => handleVariantSelect(variantDialog, idx)}
+          isProMode={false}
         />
       )}
     </div>
