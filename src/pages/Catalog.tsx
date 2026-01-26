@@ -304,335 +304,196 @@ export default function Catalog() {
   const isDev = import.meta.env.DEV;
 
   return (
-    <div className="container-wide py-8">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-2">
-          <h1 className="font-display text-3xl font-bold">All Models</h1>
-          {isDev && (
-            <Button 
-              variant="ghost" 
-              size="sm"
-              onClick={() => setShowDevPanel(!showDevPanel)}
-              className="text-muted-foreground"
-            >
-              <Bug className="w-4 h-4 mr-1" />
-              Dev
-            </Button>
-          )}
+    <div className="min-h-screen">
+      {/* Header Section */}
+      <div className="container-full py-12 sm:py-16">
+        <div className="max-w-2xl">
+          <h1 className="mb-3">All Models</h1>
+          <p className="text-lg text-muted-foreground">
+            <span className="text-foreground font-medium">{models.length.toLocaleString()}</span> headphones and IEMs in the database
+          </p>
         </div>
-        <p className="text-muted-foreground">
-          <Database className="w-4 h-4 inline mr-1" />
-          <span className="font-medium">{models.length.toLocaleString()}</span> models in database
-        </p>
       </div>
 
-      {/* Dev Panel */}
+      {/* Search & Filters */}
+      <div className="container-full pb-8">
+        <div className="flex flex-col gap-4">
+          {/* Main Search */}
+          <div className="relative max-w-xl">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+            <Input
+              placeholder="Search by brand or model..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-12 h-12 text-base bg-secondary/30 border-0"
+            />
+            {searchQuery && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8"
+                onClick={() => setSearchQuery("")}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+
+          {/* Filter Pills */}
+          <div className="flex flex-wrap items-center gap-3">
+            <Select value={brandFilter} onValueChange={setBrandFilter}>
+              <SelectTrigger className="w-auto min-w-[140px] h-10 bg-transparent border-border/50 hover:border-border">
+                <SelectValue placeholder="All Brands" />
+              </SelectTrigger>
+              <SelectContent className="max-h-[300px] bg-popover">
+                <SelectItem value="all">All Brands</SelectItem>
+                {brands.map((brand) => (
+                  <SelectItem key={brand} value={brand}>{brand}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={typeFilter} onValueChange={setTypeFilter}>
+              <SelectTrigger className="w-auto min-w-[120px] h-10 bg-transparent border-border/50 hover:border-border">
+                <SelectValue placeholder="All Types" />
+              </SelectTrigger>
+              <SelectContent className="bg-popover">
+                <SelectItem value="all">All Types</SelectItem>
+                {types.map((type) => (
+                  <SelectItem key={type} value={type}>{type.toUpperCase()}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground">
+                Clear filters
+              </Button>
+            )}
+
+            {isDev && (
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => setShowDevPanel(!showDevPanel)}
+                className="ml-auto text-muted-foreground"
+              >
+                <Bug className="w-4 h-4" />
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Dev Panel (collapsed by default) */}
       {isDev && showDevPanel && debugInfo && (
-        <Card className="mb-6 border-amber-500/50 bg-amber-500/5">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-amber-500 flex items-center gap-2">
+        <div className="container-full pb-8">
+          <div className="surface p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-medium text-amber-500 flex items-center gap-2">
                 <Bug className="w-4 h-4" />
                 Debug Panel
               </h3>
               <div className="flex items-center gap-4">
-                {/* Remote Source Toggle */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 text-sm">
                   <HardDrive className={cn("w-4 h-4", !useRemoteSource && "text-primary")} />
-                  <Switch
-                    checked={useRemoteSource}
-                    onCheckedChange={setUseRemoteSource}
-                    id="remote-toggle"
-                  />
+                  <Switch checked={useRemoteSource} onCheckedChange={setUseRemoteSource} />
                   <Globe className={cn("w-4 h-4", useRemoteSource && "text-primary")} />
-                  <Label htmlFor="remote-toggle" className="text-xs">
-                    {useRemoteSource ? "Remote" : "Local"}
-                  </Label>
                 </div>
-                
-                <Button 
-                  size="sm" 
-                  variant="outline"
-                  onClick={handleSync}
-                  disabled={syncMutation.isPending || indexMeta?.sync_status === "syncing"}
-                >
-                  {syncMutation.isPending || indexMeta?.sync_status === "syncing" ? (
-                    <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
-                  ) : (
-                    <RefreshCw className="w-4 h-4 mr-1" />
-                  )}
-                  Sync Now
+                <Button size="sm" variant="outline" onClick={handleSync} disabled={syncMutation.isPending}>
+                  <RefreshCw className={cn("w-4 h-4 mr-1", syncMutation.isPending && "animate-spin")} />
+                  Sync
                 </Button>
               </div>
             </div>
-            
-            {/* Stats Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mb-4">
-              <div>
-                <p className="text-muted-foreground">Data Source</p>
-                <p className="font-mono font-bold text-lg flex items-center gap-1">
-                  {debugInfo.dataSource === "remote" ? (
-                    <><Globe className="w-4 h-4" /> Remote</>
-                  ) : (
-                    <><HardDrive className="w-4 h-4" /> Local</>
-                  )}
-                </p>
-              </div>
-              <div>
-                <p className="text-muted-foreground">Total Models Loaded</p>
-                <p className="font-mono font-bold text-lg">{debugInfo.totalModels.toLocaleString()}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground">Unique Brands</p>
-                <p className="font-mono font-bold text-lg">{debugInfo.uniqueBrands}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground">Models with NULL priceRaw</p>
-                <p className="font-mono font-bold text-lg">{debugInfo.modelsWithNullPrice}</p>
-              </div>
+            <div className="grid grid-cols-4 gap-4 text-sm">
+              <div><span className="text-muted-foreground">Source:</span> <span className="font-mono">{debugInfo.dataSource}</span></div>
+              <div><span className="text-muted-foreground">Total:</span> <span className="font-mono">{debugInfo.totalModels}</span></div>
+              <div><span className="text-muted-foreground">Brands:</span> <span className="font-mono">{debugInfo.uniqueBrands}</span></div>
+              <div><span className="text-muted-foreground">Null prices:</span> <span className="font-mono">{debugInfo.modelsWithNullPrice}</span></div>
             </div>
-
-            {/* First 3 Records */}
-            <div className="mb-4">
-              <p className="text-muted-foreground text-sm mb-2">First 3 Records:</p>
-              <div className="bg-background/50 rounded-md p-3 overflow-x-auto">
-                <table className="text-xs font-mono w-full">
-                  <thead>
-                    <tr className="text-muted-foreground">
-                      <th className="text-left pr-4">Brand</th>
-                      <th className="text-left pr-4">Model</th>
-                      <th className="text-left pr-4">priceRaw</th>
-                      <th className="text-left pr-4">priceDisplay</th>
-                      <th className="text-left">fileRefs.length</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {debugInfo.first3.map((r, i) => (
-                      <tr key={i}>
-                        <td className="pr-4 py-1">{r.brand}</td>
-                        <td className="pr-4 py-1">{r.model}</td>
-                        <td className="pr-4 py-1 text-amber-400">{r.priceRaw ?? "(null)"}</td>
-                        <td className="pr-4 py-1 text-green-400">{r.priceDisplay ?? "(null)"}</td>
-                        <td className="py-1">{r.fileRefsLength}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Selected Model Info */}
-            {debugInfo.lastClickedModel && (
-              <div className="p-3 rounded-md bg-primary/10 border border-primary/30">
-                <p className="text-sm font-medium text-primary mb-2">Last Clicked Model:</p>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
-                  <div>
-                    <span className="text-muted-foreground">ID:</span>
-                    <code className="ml-1 bg-secondary px-1 rounded text-[10px]">{debugInfo.lastClickedModel.id.slice(0, 8)}...</code>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Brand:</span>
-                    <span className="ml-1">{debugInfo.lastClickedModel.brand}</span>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Model:</span>
-                    <span className="ml-1">{debugInfo.lastClickedModel.model}</span>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Variants:</span>
-                    <span className="ml-1 font-bold text-primary">{debugInfo.lastClickedModel.fileRefs.length}</span>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">priceRaw:</span>
-                    <span className="ml-1 text-amber-400">{debugInfo.lastClickedModel.priceRaw || "(null)"}</span>
-                  </div>
-                </div>
-                
-                {/* Parsed variants info */}
-                {debugInfo.parsedVariants && debugInfo.parsedVariants.length > 0 && (
-                  <div className="mt-3 pt-3 border-t border-primary/20">
-                    <p className="text-xs text-muted-foreground mb-2">Parsed Variants (first 5):</p>
-                    <div className="space-y-1">
-                      {debugInfo.parsedVariants.slice(0, 5).map((v, i) => (
-                        <div key={i} className="text-[10px] font-mono bg-background/30 px-2 py-1 rounded">
-                          <span className="text-muted-foreground">#{v.index + 1}</span>
-                          <span className="ml-2 text-green-400">{v.displayLabel}</span>
-                          {v.firmware && <span className="ml-2 text-blue-400">FW:{v.firmware}</span>}
-                          {v.volume !== null && <span className="ml-2 text-amber-400">Vol:{v.volume}%</span>}
-                          {v.accommodation && <span className="ml-2 text-purple-400">{v.accommodation.category}</span>}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {indexMeta?.sync_error && (
-              <p className="text-xs text-red-400 mt-2">Error: {indexMeta.sync_error}</p>
-            )}
-            {indexMeta?.last_synced_at && (
-              <p className="text-xs text-muted-foreground mt-2">
-                Last synced: {new Date(indexMeta.last_synced_at).toLocaleString()}
-              </p>
-            )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
-      {/* Search and Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-6">
-        {/* Search */}
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search by brand or model..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 pr-8"
-          />
-          {searchQuery && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6"
-              onClick={() => setSearchQuery("")}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
-
-        {/* Brand Filter - derived from models */}
-        <Select value={brandFilter} onValueChange={setBrandFilter}>
-          <SelectTrigger className="w-full sm:w-[200px]">
-            <Filter className="w-4 h-4 mr-2" />
-            <SelectValue placeholder="All Brands" />
-          </SelectTrigger>
-          <SelectContent className="max-h-[300px]">
-            <SelectItem value="all">All Brands ({brands.length})</SelectItem>
-            {brands.map((brand) => (
-              <SelectItem key={brand} value={brand}>
-                {brand}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {/* Type Filter */}
-        <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="w-full sm:w-[150px]">
-            <SelectValue placeholder="All Types" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Types</SelectItem>
-            {types.map((type) => (
-              <SelectItem key={type} value={type}>
-                {type.toUpperCase()}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {/* Clear Filters */}
-        {hasActiveFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
-            <X className="w-4 h-4 mr-1" />
-            Clear
-          </Button>
-        )}
-      </div>
-
-      {/* Results count */}
-      <div className="flex items-center justify-between mb-4">
+      {/* Results Count */}
+      <div className="container-full pb-4">
         <p className="text-sm text-muted-foreground">
-          Showing {paginatedResults.length} of {filteredResults.length} models
-          {hasActiveFilters && " (filtered)"}
+          {hasActiveFilters ? `${filteredResults.length} results` : ""}
         </p>
       </div>
 
-      {/* Model Grid */}
-      {isLoading ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <Card key={i} className="glass-card">
-              <CardContent className="p-4 flex items-center gap-4">
-                <Skeleton className="w-10 h-10 rounded-lg shrink-0" />
-                <div className="flex-1">
-                  <Skeleton className="h-4 w-3/4 mb-2" />
-                  <Skeleton className="h-3 w-1/2" />
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      ) : paginatedResults.length > 0 ? (
-        <>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {paginatedResults.map((model) => (
-              <Card
-                key={model.id}
-                className="glass-card card-interactive cursor-pointer group relative"
-                onClick={() => handleModelSelect(model)}
-              >
-                {/* Variants Badge - Top Right */}
-                {model.fileRefs.length > 1 && (
-                  <div className="absolute top-3 right-3 z-10 flex items-center justify-center min-w-[28px] h-[28px] px-2 rounded-full text-xs font-semibold bg-neutral-800/90 text-white border border-neutral-700">
-                    {model.fileRefs.length}
-                  </div>
-                )}
-                
-                <CardContent className="p-4 flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center shrink-0 text-muted-foreground group-hover:text-foreground transition-colors">
-                    {getTypeIcon(model.type)}
-                  </div>
-                  <div className="min-w-0 flex-1 pr-6">
-                    <p className="font-medium truncate">{model.displayName}</p>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <span className="capitalize">{model.type !== "unknown" ? model.type : "—"}</span>
-                      <span>•</span>
-                      <span>{model.priceDisplay || "—"}</span>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-muted-foreground opacity-50 group-hover:opacity-100 transition-opacity shrink-0" />
-                </CardContent>
-              </Card>
+      {/* Product Grid */}
+      <div className="container-full pb-16">
+        {isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <div key={i} className="p-6 rounded-2xl bg-card/50">
+                <Skeleton className="w-12 h-12 rounded-xl mb-4" />
+                <Skeleton className="h-5 w-3/4 mb-2" />
+                <Skeleton className="h-4 w-1/2" />
+              </div>
             ))}
           </div>
+        ) : paginatedResults.length > 0 ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {paginatedResults.map((model) => (
+                <button
+                  key={model.id}
+                  onClick={() => handleModelSelect(model)}
+                  className="group text-left p-6 rounded-2xl bg-card/40 hover:bg-card transition-all duration-200 relative"
+                >
+                  {/* Variants indicator */}
+                  {model.fileRefs.length > 1 && (
+                    <span className="absolute top-4 right-4 text-xs text-muted-foreground font-medium">
+                      {model.fileRefs.length} variants
+                    </span>
+                  )}
 
-          {/* Load More */}
-          {hasMore && (
-            <div className="flex justify-center mt-8">
-              <Button
-                variant="outline"
-                onClick={() => setPage(p => p + 1)}
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                ) : null}
-                Load More ({filteredResults.length - paginatedResults.length} remaining)
-              </Button>
+                  {/* Icon */}
+                  <div className="w-12 h-12 rounded-xl bg-secondary/50 flex items-center justify-center mb-4 text-muted-foreground group-hover:text-primary transition-colors">
+                    {getTypeIcon(model.type)}
+                  </div>
+
+                  {/* Name */}
+                  <h3 className="font-medium text-foreground mb-1 truncate group-hover:text-primary transition-colors">
+                    {model.displayName}
+                  </h3>
+
+                  {/* Metadata */}
+                  <p className="text-sm text-muted-foreground">
+                    <span className="capitalize">{model.type !== "unknown" ? model.type : ""}</span>
+                    {model.priceDisplay && (
+                      <span className="ml-2 text-muted-foreground/70">{model.priceDisplay}</span>
+                    )}
+                  </p>
+                </button>
+              ))}
             </div>
-          )}
-        </>
-      ) : (
-        <div className="text-center py-16">
-          <Headphones className="w-12 h-12 mx-auto mb-4 text-muted-foreground opacity-50" />
-          <h3 className="font-medium mb-2">No models found</h3>
-          <p className="text-sm text-muted-foreground mb-4">
-            {hasActiveFilters 
-              ? "Try adjusting your filters or search term"
-              : "No models in the database. Click 'Dev' then 'Sync Now' to load models."}
-          </p>
-          {hasActiveFilters && (
-            <Button variant="outline" onClick={clearFilters}>
-              Clear Filters
-            </Button>
-          )}
-        </div>
-      )}
+
+            {/* Load More */}
+            {hasMore && (
+              <div className="flex justify-center mt-12">
+                <Button variant="outline" size="lg" onClick={() => setPage(p => p + 1)}>
+                  Load more
+                </Button>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="text-center py-24">
+            <Headphones className="w-16 h-16 mx-auto mb-6 text-muted-foreground/30" />
+            <h3 className="text-xl font-medium mb-2">No models found</h3>
+            <p className="text-muted-foreground mb-6">
+              {hasActiveFilters ? "Try adjusting your filters" : "Sync the database to load models"}
+            </p>
+            {hasActiveFilters && (
+              <Button variant="outline" onClick={clearFilters}>Clear filters</Button>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Variant Selection Dialog */}
       {variantDialog && (
