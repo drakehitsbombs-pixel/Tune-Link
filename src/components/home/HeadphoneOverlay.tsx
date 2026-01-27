@@ -2,115 +2,125 @@ import { memo } from "react";
 
 export const HeadphoneOverlay = memo(function HeadphoneOverlay() {
   return (
-    <div 
-      className="absolute pointer-events-none"
+    <svg
+      viewBox="0 0 700 500"
+      fill="none"
+      preserveAspectRatio="xMidYMid meet"
+      className="absolute inset-0 w-full h-full pointer-events-none"
+      style={{ zIndex: 0 }}
       aria-hidden="true"
-      style={{
-        // Extend well outside the card bounds
-        top: '-25%',
-        left: '-20%',
-        right: '-20%',
-        bottom: '-10%',
-        zIndex: 0,
-      }}
     >
-      <svg
-        viewBox="0 0 600 450"
+      <defs>
+        {/* Neon glow filter */}
+        <filter id="neonGlow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="6" result="blur1" />
+          <feGaussianBlur stdDeviation="2" result="blur2" />
+          <feMerge>
+            <feMergeNode in="blur1" />
+            <feMergeNode in="blur2" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      
+      {/* 
+        Headphone paths positioned so:
+        - Card occupies roughly center area (x: 100-600, y: 100-400)
+        - Headband arcs above the card top
+        - Earcups sit outside left/right edges, centered vertically
+      */}
+      <g 
+        stroke="hsl(190, 100%, 50%)" 
+        strokeLinecap="round"
+        strokeLinejoin="round"
         fill="none"
-        preserveAspectRatio="xMidYMid meet"
-        className="w-full h-full"
+        opacity="0.45"
+        filter="url(#neonGlow)"
       >
-        <defs>
-          {/* Glow filter */}
-          <filter id="headphoneGlow" x="-100%" y="-100%" width="300%" height="300%">
-            <feGaussianBlur stdDeviation="4" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
+        {/* Headband - arcs above the card, 15% wider than card */}
+        <path 
+          d="M 70 250 
+             C 70 60, 350 25, 350 25
+             C 350 25, 630 60, 630 250"
+          strokeWidth="3"
+        />
         
-        <g 
-          stroke="hsl(190, 100%, 50%)" 
+        {/* Headband cushion/padding detail */}
+        <path 
+          d="M 240 55 
+             Q 350 40, 460 55"
+          strokeWidth="2"
+          opacity="0.5"
+        />
+        
+        {/* LEFT SIDE */}
+        {/* Left yoke/arm connector */}
+        <path 
+          d="M 70 250
+             L 70 280"
           strokeWidth="2.5"
-          strokeLinecap="round"
-          fill="none"
-          opacity="0.45"
-          filter="url(#headphoneGlow)"
-        >
-          {/* Headband arc - nice curve above */}
-          <path 
-            d="M 95 165 
-               C 95 55, 300 30, 300 30
-               C 300 30, 505 55, 505 165"
-            strokeWidth="3"
-          />
-          
-          {/* Headband cushion detail */}
-          <path 
-            d="M 210 65 
-               Q 300 50, 390 65"
-            strokeWidth="2"
-            opacity="0.5"
-          />
-          
-          {/* Left arm going down */}
-          <path 
-            d="M 95 165
-               L 95 195"
-            strokeWidth="2.5"
-          />
-          
-          {/* Left earcup - positioned to hug card edge */}
-          <path 
-            d="M 95 195
-               C 50 205, 30 260, 30 320
-               C 30 385, 60 420, 100 430
-               C 130 435, 148 410, 148 370
-               C 148 320, 130 250, 95 195"
-            strokeWidth="2.5"
-          />
-          
-          {/* Left earcup inner oval */}
-          <ellipse 
-            cx="88" 
-            cy="320" 
-            rx="30" 
-            ry="60"
-            strokeWidth="1.8"
-            opacity="0.4"
-          />
-          
-          {/* Right arm going down */}
-          <path 
-            d="M 505 165
-               L 505 195"
-            strokeWidth="2.5"
-          />
-          
-          {/* Right earcup - positioned to hug card edge */}
-          <path 
-            d="M 505 195
-               C 550 205, 570 260, 570 320
-               C 570 385, 540 420, 500 430
-               C 470 435, 452 410, 452 370
-               C 452 320, 470 250, 505 195"
-            strokeWidth="2.5"
-          />
-          
-          {/* Right earcup inner oval */}
-          <ellipse 
-            cx="512" 
-            cy="320" 
-            rx="30" 
-            ry="60"
-            strokeWidth="1.8"
-            opacity="0.4"
-          />
-        </g>
-      </svg>
-    </div>
+        />
+        
+        {/* Left earcup - oval shape sitting outside left edge */}
+        <ellipse 
+          cx="55" 
+          cy="340" 
+          rx="40" 
+          ry="70"
+          strokeWidth="2.5"
+        />
+        
+        {/* Left earcup inner detail */}
+        <ellipse 
+          cx="55" 
+          cy="340" 
+          rx="22" 
+          ry="45"
+          strokeWidth="1.5"
+          opacity="0.4"
+        />
+        
+        {/* Left connector to earcup */}
+        <path 
+          d="M 70 280
+             Q 65 290, 60 310"
+          strokeWidth="2"
+        />
+        
+        {/* RIGHT SIDE */}
+        {/* Right yoke/arm connector */}
+        <path 
+          d="M 630 250
+             L 630 280"
+          strokeWidth="2.5"
+        />
+        
+        {/* Right earcup - oval shape sitting outside right edge */}
+        <ellipse 
+          cx="645" 
+          cy="340" 
+          rx="40" 
+          ry="70"
+          strokeWidth="2.5"
+        />
+        
+        {/* Right earcup inner detail */}
+        <ellipse 
+          cx="645" 
+          cy="340" 
+          rx="22" 
+          ry="45"
+          strokeWidth="1.5"
+          opacity="0.4"
+        />
+        
+        {/* Right connector to earcup */}
+        <path 
+          d="M 630 280
+             Q 635 290, 640 310"
+          strokeWidth="2"
+        />
+      </g>
+    </svg>
   );
 });
