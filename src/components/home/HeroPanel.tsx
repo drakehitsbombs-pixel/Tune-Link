@@ -6,21 +6,16 @@ import { HeadphoneOverlay } from "./HeadphoneOverlay";
 
 export const HeroPanel = memo(function HeroPanel() {
   return (
-    // Outer wrapper - allows headphones to extend outside
+    // Outer wrapper - provides space for headphones outside the card
     <div 
       className="relative w-full max-w-4xl mx-auto"
       style={{
-        // Extra padding to give headphones room to render
-        padding: '60px 80px 30px 80px',
+        // Padding creates space for the headphone overlay
+        padding: '40px 50px 20px 50px',
       }}
     >
-      {/* Headphone SVG - positioned behind the card */}
-      <div 
-        className="absolute inset-0 overflow-visible"
-        style={{ zIndex: 0 }}
-      >
-        <HeadphoneOverlay />
-      </div>
+      {/* Headphone SVG - fills wrapper, draws behind card */}
+      <HeadphoneOverlay />
       
       {/* Main card container - sits above the headphones */}
       <div 
