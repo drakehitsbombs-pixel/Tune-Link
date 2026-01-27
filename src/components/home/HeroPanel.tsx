@@ -14,7 +14,7 @@ export const HeroPanel = memo(function HeroPanel({
     <div 
       className="relative bg-[hsl(var(--panel-bg))] overflow-hidden flex flex-col rounded-xl w-full max-w-[1400px] mx-auto"
       style={{
-        height: 'clamp(480px, 84vh, 900px)',
+        height: 'clamp(380px, 60vh, 600px)',
       }}
     >
       {/* Stage container with consistent padding */}
