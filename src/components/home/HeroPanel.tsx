@@ -35,7 +35,7 @@ export const HeroPanel = memo(function HeroPanel({
       
       {/* Bottom wave strip - outside padding for full bleed */}
       <div className="flex-shrink-0">
-        <BottomWaveStrip prefersReducedMotion={prefersReducedMotion} />
+        <BottomWaveStrip />
       </div>
     </div>
   );
