@@ -28,7 +28,7 @@ export default function Home() {
 
       {/* Hero section */}
       <div className="relative z-10 min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8">
-        <HeroPanel prefersReducedMotion={prefersReducedMotion} />
+        <HeroPanel />
       </div>
 
       {/* Below-fold content */}
