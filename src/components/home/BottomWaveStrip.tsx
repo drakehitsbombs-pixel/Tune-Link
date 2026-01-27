@@ -182,7 +182,7 @@ export const BottomWaveStrip = memo(function BottomWaveStrip({
       )}
       
       <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
-        <span className="text-[9px] font-medium text-[hsl(var(--accent-ink))]/50 tracking-[0.2em] uppercase">
+        <span className="px-3 py-1 rounded-full bg-[hsl(var(--accent-ink))]/90 text-[9px] font-semibold text-[hsl(var(--accent))] tracking-[0.2em] uppercase shadow-sm">
           SCROLL DOWN
         </span>
       </div>
