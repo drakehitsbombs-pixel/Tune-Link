@@ -12,7 +12,7 @@ export const HeroPanel = memo(function HeroPanel({
 }: HeroPanelProps) {
   return (
     <div 
-      className="relative bg-[hsl(var(--panel-bg))] overflow-hidden flex flex-col rounded-xl w-full max-w-[1400px] mx-auto"
+      className="relative bg-[hsl(var(--panel-bg))] overflow-hidden flex flex-col rounded-xl w-full max-w-4xl mx-auto"
       style={{
         height: 'clamp(380px, 60vh, 600px)',
       }}
