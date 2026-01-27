@@ -3,9 +3,9 @@ import { memo } from "react";
 export const HeadphoneOverlay = memo(function HeadphoneOverlay() {
   return (
     <svg
-      viewBox="0 0 700 500"
+      viewBox="0 0 100 100"
       fill="none"
-      preserveAspectRatio="xMidYMid meet"
+      preserveAspectRatio="none"
       className="absolute inset-0 w-full h-full pointer-events-none"
       style={{ zIndex: 0 }}
       aria-hidden="true"
@@ -13,8 +13,8 @@ export const HeadphoneOverlay = memo(function HeadphoneOverlay() {
       <defs>
         {/* Neon glow filter */}
         <filter id="neonGlow" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="6" result="blur1" />
-          <feGaussianBlur stdDeviation="2" result="blur2" />
+          <feGaussianBlur stdDeviation="0.8" result="blur1" />
+          <feGaussianBlur stdDeviation="0.3" result="blur2" />
           <feMerge>
             <feMergeNode in="blur1" />
             <feMergeNode in="blur2" />
@@ -24,10 +24,10 @@ export const HeadphoneOverlay = memo(function HeadphoneOverlay() {
       </defs>
       
       {/* 
-        Headphone paths positioned so:
-        - Card occupies roughly center area (x: 100-600, y: 100-400)
-        - Headband arcs above the card top
-        - Earcups sit outside left/right edges, centered vertically
+        Using 0-100 viewBox for percentage-based positioning:
+        - Card area is roughly: x=9 to x=91, y=12 to y=94 (based on padding)
+        - Headband should arc above y=12
+        - Earcups should be at x<9 (left) and x>91 (right), centered at ~y=53
       */}
       <g 
         stroke="hsl(190, 100%, 50%)" 
@@ -37,88 +37,88 @@ export const HeadphoneOverlay = memo(function HeadphoneOverlay() {
         opacity="0.45"
         filter="url(#neonGlow)"
       >
-        {/* Headband - arcs above the card, 15% wider than card */}
+        {/* Headband - arcs above the card */}
         <path 
-          d="M 70 250 
-             C 70 60, 350 25, 350 25
-             C 350 25, 630 60, 630 250"
-          strokeWidth="3"
+          d="M 8 50 
+             C 8 5, 50 -2, 50 -2
+             C 50 -2, 92 5, 92 50"
+          strokeWidth="0.5"
         />
         
-        {/* Headband cushion/padding detail */}
+        {/* Headband cushion detail */}
         <path 
-          d="M 240 55 
-             Q 350 40, 460 55"
-          strokeWidth="2"
+          d="M 35 8 
+             Q 50 4, 65 8"
+          strokeWidth="0.35"
           opacity="0.5"
         />
         
-        {/* LEFT SIDE */}
-        {/* Left yoke/arm connector */}
+        {/* LEFT EARCUP */}
+        {/* Left arm connector */}
         <path 
-          d="M 70 250
-             L 70 280"
-          strokeWidth="2.5"
+          d="M 8 50
+             L 8 55"
+          strokeWidth="0.4"
         />
         
-        {/* Left earcup - oval shape sitting outside left edge */}
+        {/* Left earcup outer */}
         <ellipse 
-          cx="55" 
-          cy="340" 
-          rx="40" 
-          ry="70"
-          strokeWidth="2.5"
+          cx="4" 
+          cy="58" 
+          rx="4" 
+          ry="12"
+          strokeWidth="0.45"
         />
         
-        {/* Left earcup inner detail */}
+        {/* Left earcup inner */}
         <ellipse 
-          cx="55" 
-          cy="340" 
-          rx="22" 
-          ry="45"
-          strokeWidth="1.5"
+          cx="4" 
+          cy="58" 
+          rx="2.2" 
+          ry="7"
+          strokeWidth="0.3"
           opacity="0.4"
         />
         
-        {/* Left connector to earcup */}
+        {/* Left connector curve */}
         <path 
-          d="M 70 280
-             Q 65 290, 60 310"
-          strokeWidth="2"
+          d="M 8 55
+             Q 6 56, 5 52"
+          strokeWidth="0.35"
         />
         
-        {/* RIGHT SIDE */}
-        {/* Right yoke/arm connector */}
+        {/* RIGHT EARCUP */}
+        {/* Right arm connector */}
         <path 
-          d="M 630 250
-             L 630 280"
-          strokeWidth="2.5"
+          d="M 92 50
+             L 92 55"
+          strokeWidth="0.4"
         />
         
-        {/* Right earcup - oval shape sitting outside right edge */}
+        {/* Right earcup outer */}
         <ellipse 
-          cx="645" 
-          cy="340" 
-          rx="40" 
-          ry="70"
-          strokeWidth="2.5"
+          cx="96" 
+          cy="58" 
+          rx="4" 
+          ry="12"
+          strokeWidth="0.45"
         />
         
-        {/* Right earcup inner detail */}
+        {/* Right earcup inner */}
         <ellipse 
-          cx="645" 
-          cy="340" 
-          rx="22" 
-          ry="45"
-          strokeWidth="1.5"
+          cx="96" 
+          cy="58" 
+          rx="2.2" 
+          ry="7"
+          strokeWidth="0.3"
           opacity="0.4"
         />
         
-        {/* Right connector to earcup */}
+        {/* Right connector curve */}
         <path 
-          d="M 630 280
-             Q 635 290, 640 310"
-          strokeWidth="2"
+          d="M 92 55
+             Q 94 56, 95 52"
+          strokeWidth="0.35"
         />
       </g>
     </svg>
