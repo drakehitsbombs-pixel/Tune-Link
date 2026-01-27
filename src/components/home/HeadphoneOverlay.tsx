@@ -6,24 +6,24 @@ export const HeadphoneOverlay = memo(function HeadphoneOverlay() {
       className="absolute pointer-events-none"
       aria-hidden="true"
       style={{
-        // Extend further outside the card
-        top: '-18%',
-        left: '-15%',
-        right: '-15%',
-        bottom: '-8%',
+        // Extend well outside the card bounds
+        top: '-25%',
+        left: '-20%',
+        right: '-20%',
+        bottom: '-10%',
         zIndex: 0,
       }}
     >
       <svg
-        viewBox="0 0 500 400"
+        viewBox="0 0 600 450"
         fill="none"
         preserveAspectRatio="xMidYMid meet"
         className="w-full h-full"
       >
         <defs>
-          {/* Stronger glow filter */}
+          {/* Glow filter */}
           <filter id="headphoneGlow" x="-100%" y="-100%" width="300%" height="300%">
-            <feGaussianBlur stdDeviation="5" result="blur" />
+            <feGaussianBlur stdDeviation="4" result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
               <feMergeNode in="blur" />
@@ -37,77 +37,77 @@ export const HeadphoneOverlay = memo(function HeadphoneOverlay() {
           strokeWidth="2.5"
           strokeLinecap="round"
           fill="none"
-          opacity="0.5"
+          opacity="0.45"
           filter="url(#headphoneGlow)"
         >
-          {/* Headband arc - curves above the card */}
+          {/* Headband arc - nice curve above */}
           <path 
-            d="M 70 130 
-               C 70 35, 250 20, 250 20
-               C 250 20, 430 35, 430 130"
+            d="M 95 165 
+               C 95 55, 300 30, 300 30
+               C 300 30, 505 55, 505 165"
             strokeWidth="3"
           />
           
-          {/* Headband padding/cushion detail */}
+          {/* Headband cushion detail */}
           <path 
-            d="M 170 50 
-               Q 250 38, 330 50"
-            strokeWidth="2"
-            opacity="0.6"
-          />
-          
-          {/* Left side connector */}
-          <path 
-            d="M 70 130
-               L 70 160"
-            strokeWidth="2.5"
-          />
-          
-          {/* Left earcup outer */}
-          <path 
-            d="M 70 160
-               C 30 170, 15 220, 15 265
-               C 15 320, 40 360, 75 370
-               C 100 375, 115 355, 115 320
-               C 115 275, 100 210, 70 160"
-            strokeWidth="2.5"
-          />
-          
-          {/* Left earcup inner detail */}
-          <ellipse 
-            cx="62" 
-            cy="268" 
-            rx="25" 
-            ry="55"
+            d="M 210 65 
+               Q 300 50, 390 65"
             strokeWidth="2"
             opacity="0.5"
           />
           
-          {/* Right side connector */}
+          {/* Left arm going down */}
           <path 
-            d="M 430 130
-               L 430 160"
+            d="M 95 165
+               L 95 195"
             strokeWidth="2.5"
           />
           
-          {/* Right earcup outer */}
+          {/* Left earcup - positioned to hug card edge */}
           <path 
-            d="M 430 160
-               C 470 170, 485 220, 485 265
-               C 485 320, 460 360, 425 370
-               C 400 375, 385 355, 385 320
-               C 385 275, 400 210, 430 160"
+            d="M 95 195
+               C 50 205, 30 260, 30 320
+               C 30 385, 60 420, 100 430
+               C 130 435, 148 410, 148 370
+               C 148 320, 130 250, 95 195"
             strokeWidth="2.5"
           />
           
-          {/* Right earcup inner detail */}
+          {/* Left earcup inner oval */}
           <ellipse 
-            cx="438" 
-            cy="268" 
-            rx="25" 
-            ry="55"
-            strokeWidth="2"
-            opacity="0.5"
+            cx="88" 
+            cy="320" 
+            rx="30" 
+            ry="60"
+            strokeWidth="1.8"
+            opacity="0.4"
+          />
+          
+          {/* Right arm going down */}
+          <path 
+            d="M 505 165
+               L 505 195"
+            strokeWidth="2.5"
+          />
+          
+          {/* Right earcup - positioned to hug card edge */}
+          <path 
+            d="M 505 195
+               C 550 205, 570 260, 570 320
+               C 570 385, 540 420, 500 430
+               C 470 435, 452 410, 452 370
+               C 452 320, 470 250, 505 195"
+            strokeWidth="2.5"
+          />
+          
+          {/* Right earcup inner oval */}
+          <ellipse 
+            cx="512" 
+            cy="320" 
+            rx="30" 
+            ry="60"
+            strokeWidth="1.8"
+            opacity="0.4"
           />
         </g>
       </svg>
