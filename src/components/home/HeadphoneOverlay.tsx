@@ -6,11 +6,11 @@ export const HeadphoneOverlay = memo(function HeadphoneOverlay() {
       className="absolute pointer-events-none"
       aria-hidden="true"
       style={{
-        // Position to extend outside the card
-        top: '-12%',
-        left: '-8%',
-        right: '-8%',
-        bottom: '-4%',
+        // Extend further outside the card
+        top: '-18%',
+        left: '-15%',
+        right: '-15%',
+        bottom: '-8%',
         zIndex: 0,
       }}
     >
@@ -21,9 +21,9 @@ export const HeadphoneOverlay = memo(function HeadphoneOverlay() {
         className="w-full h-full"
       >
         <defs>
-          {/* Glow filter for the headphone outline */}
+          {/* Stronger glow filter */}
           <filter id="headphoneGlow" x="-100%" y="-100%" width="300%" height="300%">
-            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feGaussianBlur stdDeviation="5" result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
               <feMergeNode in="blur" />
@@ -34,80 +34,80 @@ export const HeadphoneOverlay = memo(function HeadphoneOverlay() {
         
         <g 
           stroke="hsl(190, 100%, 50%)" 
-          strokeWidth="2"
+          strokeWidth="2.5"
           strokeLinecap="round"
           fill="none"
-          opacity="0.35"
+          opacity="0.5"
           filter="url(#headphoneGlow)"
         >
           {/* Headband arc - curves above the card */}
           <path 
-            d="M 80 120 
-               C 80 30, 250 15, 250 15
-               C 250 15, 420 30, 420 120"
-            strokeWidth="2.5"
+            d="M 70 130 
+               C 70 35, 250 20, 250 20
+               C 250 20, 430 35, 430 130"
+            strokeWidth="3"
           />
           
           {/* Headband padding/cushion detail */}
           <path 
-            d="M 180 45 
-               Q 250 35, 320 45"
-            strokeWidth="1.5"
-            opacity="0.5"
+            d="M 170 50 
+               Q 250 38, 330 50"
+            strokeWidth="2"
+            opacity="0.6"
           />
           
           {/* Left side connector */}
           <path 
-            d="M 80 120
-               L 80 145"
-            strokeWidth="2"
+            d="M 70 130
+               L 70 160"
+            strokeWidth="2.5"
           />
           
           {/* Left earcup outer */}
           <path 
-            d="M 80 145
-               C 45 150, 30 190, 30 230
-               C 30 280, 50 320, 80 330
-               C 100 335, 110 320, 110 290
-               C 110 250, 100 200, 80 145"
-            strokeWidth="2"
+            d="M 70 160
+               C 30 170, 15 220, 15 265
+               C 15 320, 40 360, 75 370
+               C 100 375, 115 355, 115 320
+               C 115 275, 100 210, 70 160"
+            strokeWidth="2.5"
           />
           
           {/* Left earcup inner detail */}
           <ellipse 
-            cx="70" 
-            cy="240" 
-            rx="20" 
-            ry="45"
-            strokeWidth="1.5"
-            opacity="0.4"
+            cx="62" 
+            cy="268" 
+            rx="25" 
+            ry="55"
+            strokeWidth="2"
+            opacity="0.5"
           />
           
           {/* Right side connector */}
           <path 
-            d="M 420 120
-               L 420 145"
-            strokeWidth="2"
+            d="M 430 130
+               L 430 160"
+            strokeWidth="2.5"
           />
           
           {/* Right earcup outer */}
           <path 
-            d="M 420 145
-               C 455 150, 470 190, 470 230
-               C 470 280, 450 320, 420 330
-               C 400 335, 390 320, 390 290
-               C 390 250, 400 200, 420 145"
-            strokeWidth="2"
+            d="M 430 160
+               C 470 170, 485 220, 485 265
+               C 485 320, 460 360, 425 370
+               C 400 375, 385 355, 385 320
+               C 385 275, 400 210, 430 160"
+            strokeWidth="2.5"
           />
           
           {/* Right earcup inner detail */}
           <ellipse 
-            cx="430" 
-            cy="240" 
-            rx="20" 
-            ry="45"
-            strokeWidth="1.5"
-            opacity="0.4"
+            cx="438" 
+            cy="268" 
+            rx="25" 
+            ry="55"
+            strokeWidth="2"
+            opacity="0.5"
           />
         </g>
       </svg>

@@ -27,7 +27,7 @@ export default function Home() {
       <BackgroundMedia prefersReducedMotion={prefersReducedMotion} />
 
       {/* Hero section */}
-      <div className="relative z-10 min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8">
+      <div className="relative z-10 min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8 overflow-visible">
         <HeroPanel />
       </div>
 
