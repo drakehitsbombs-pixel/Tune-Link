@@ -2,7 +2,7 @@ import { memo } from "react";
 
 export const BottomWaveStrip = memo(function BottomWaveStrip() {
   return (
-    <div className="flex-shrink-0 w-full h-8 sm:h-10 bg-[hsl(var(--accent))] relative overflow-hidden rounded-b-xl">
+    <div className="flex-shrink-0 w-full h-8 sm:h-10 bg-[hsl(var(--accent))] relative overflow-hidden">
       {/* Marquee container */}
       <div className="absolute inset-0 flex items-center">
         <div className="flex animate-marquee whitespace-nowrap">
