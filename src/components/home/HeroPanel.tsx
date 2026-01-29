@@ -6,7 +6,7 @@ import { BottomWaveStrip } from "./BottomWaveStrip";
 export const HeroPanel = memo(function HeroPanel() {
   return (
     <div 
-      className="relative w-full max-w-4xl mx-auto bg-[hsl(var(--panel-bg))] flex flex-col rounded-xl overflow-hidden"
+      className="relative w-full max-w-4xl mx-auto bg-[hsl(var(--panel-bg))] flex flex-col overflow-hidden"
       style={{
         height: 'clamp(360px, 55vh, 520px)',
       }}
