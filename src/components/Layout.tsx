@@ -8,7 +8,7 @@ import { ThemeToggle } from "@/components/nav/ThemeToggle";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { UsernameSetup } from "@/components/auth/UsernameSetup";
 import { PerformanceMetricsPanel } from "@/components/dev/PerformanceMetrics";
-
+import { EQChatbot, EQChatButton } from "@/components/chat/EQChatbot";
 const navLinks = [
   { to: "/catalog", label: "Catalog" },
   { to: "/explore", label: "Explore" },
@@ -19,6 +19,7 @@ const navLinks = [
 export function Layout() {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const { user, needsUsername, loading } = useAuthContext();
 
   if (!loading && user && needsUsername) {
@@ -108,6 +109,13 @@ export function Layout() {
       <main className={`flex-1 ${showHeader ? 'pt-[56px]' : ''}`}>
         <Outlet />
       </main>
+
+      {/* EQ Chatbot */}
+      {chatOpen ? (
+        <EQChatbot isOpen={chatOpen} onClose={() => setChatOpen(false)} />
+      ) : (
+        <EQChatButton onClick={() => setChatOpen(true)} />
+      )}
     </div>
   );
 }
