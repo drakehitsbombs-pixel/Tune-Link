@@ -68,6 +68,10 @@ export default function OrderDashboard() {
   const [revisionDialogOpen, setRevisionDialogOpen] = useState(false);
   const [submittingRevision, setSubmittingRevision] = useState(false);
   
+  // Signed URLs for private storage files
+  const [presetFileUrl, setPresetFileUrl] = useState<string>('');
+  const [screenshotUrls, setScreenshotUrls] = useState<Record<number, string>>({});
+  
   const [revisionForm, setRevisionForm] = useState({
     bass_feedback: '',
     treble_feedback: '',
@@ -83,6 +87,32 @@ export default function OrderDashboard() {
       setupRealtimeSubscription();
     }
   }, [orderId]);
+
+  // Load signed URLs when deliverable changes
+  useEffect(() => {
+    const loadSignedUrls = async () => {
+      if (!deliverable) return;
+      
+      // Load preset file URL
+      if (deliverable.preset_file) {
+        const url = await getFileUrl(deliverable.preset_file);
+        setPresetFileUrl(url);
+      }
+      
+      // Load screenshot URLs
+      if (deliverable.screenshots && deliverable.screenshots.length > 0) {
+        const urls: Record<number, string> = {};
+        await Promise.all(
+          deliverable.screenshots.map(async (screenshot, i) => {
+            urls[i] = await getFileUrl(screenshot);
+          })
+        );
+        setScreenshotUrls(urls);
+      }
+    };
+    
+    loadSignedUrls();
+  }, [deliverable]);
   
   const fetchOrder = async () => {
     try {
@@ -191,9 +221,13 @@ export default function OrderDashboard() {
     return data?.signedUrl || '';
   };
   
-  const getFileUrl = (path: string) => {
-    const { data } = supabase.storage.from('uploads').getPublicUrl(path);
-    return data.publicUrl;
+  // Note: getSignedUrl above should be used instead of getPublicUrl for private buckets
+  // This function is kept for backwards compatibility but marked as deprecated
+  const getFileUrl = async (path: string): Promise<string> => {
+    const { data } = await supabase.storage
+      .from('uploads')
+      .createSignedUrl(path, 3600); // 1 hour expiry
+    return data?.signedUrl || '';
   };
   
   const hasUsedRevision = revisions.length > 0;
@@ -319,11 +353,11 @@ export default function OrderDashboard() {
               </h2>
               
               <div className="space-y-4">
-                {deliverable.preset_file && (
+                {deliverable.preset_file && presetFileUrl && (
                   <div>
                     <p className="text-sm text-muted-foreground mb-2">Preset File</p>
                     <Button asChild>
-                      <a href={getFileUrl(deliverable.preset_file)} download>
+                      <a href={presetFileUrl} download>
                         <Download className="w-4 h-4" />
                         Download Preset
                       </a>
@@ -331,24 +365,26 @@ export default function OrderDashboard() {
                   </div>
                 )}
                 
-                {deliverable.screenshots && deliverable.screenshots.length > 0 && (
+                {deliverable.screenshots && deliverable.screenshots.length > 0 && Object.keys(screenshotUrls).length > 0 && (
                   <div>
                     <p className="text-sm text-muted-foreground mb-2">Screenshots</p>
                     <div className="flex flex-wrap gap-2">
                       {deliverable.screenshots.map((screenshot, i) => (
-                        <a
-                          key={i}
-                          href={getFileUrl(screenshot)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block w-24 h-24 rounded-lg overflow-hidden border border-border hover:border-primary transition-colors"
-                        >
-                          <img
-                            src={getFileUrl(screenshot)}
-                            alt={`Screenshot ${i + 1}`}
-                            className="w-full h-full object-cover"
-                          />
-                        </a>
+                        screenshotUrls[i] && (
+                          <a
+                            key={i}
+                            href={screenshotUrls[i]}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block w-24 h-24 rounded-lg overflow-hidden border border-border hover:border-primary transition-colors"
+                          >
+                            <img
+                              src={screenshotUrls[i]}
+                              alt={`Screenshot ${i + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </a>
+                        )
                       ))}
                     </div>
                   </div>
