@@ -184,6 +184,74 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+  // Verify admin authentication
+  const authHeader = req.headers.get('Authorization');
+  if (!authHeader?.startsWith('Bearer ')) {
+    console.log("Missing authorization header");
+    return new Response(
+      JSON.stringify({ error: 'Unauthorized - missing authorization header' }),
+      { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
+  // Create client with user's auth token to verify their identity
+  const userSupabase = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: authHeader } }
+  });
+
+  // Verify the JWT and get claims
+  const token = authHeader.replace('Bearer ', '');
+  const { data: claimsData, error: claimsError } = await userSupabase.auth.getClaims(token);
+  
+  if (claimsError || !claimsData?.claims) {
+    console.log("Invalid token:", claimsError?.message);
+    return new Response(
+      JSON.stringify({ error: 'Unauthorized - invalid token' }),
+      { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
+  const userId = claimsData.claims.sub;
+  if (!userId) {
+    console.log("No user ID in claims");
+    return new Response(
+      JSON.stringify({ error: 'Unauthorized - no user ID' }),
+      { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
+  // Check if user is admin using service role client
+  const serviceSupabase = createClient(supabaseUrl, supabaseServiceKey);
+  
+  const { data: roleData, error: roleError } = await serviceSupabase
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', userId)
+    .eq('role', 'admin')
+    .maybeSingle();
+
+  if (roleError) {
+    console.log("Error checking role:", roleError.message);
+    return new Response(
+      JSON.stringify({ error: 'Failed to verify admin status' }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
+  if (!roleData) {
+    console.log("User is not admin:", userId);
+    return new Response(
+      JSON.stringify({ error: 'Forbidden - admin access required' }),
+      { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
+  console.log("Admin access verified for user:", userId);
+
   // Parse request body to check for useRemote option
   let useRemote = false;
   try {
@@ -204,10 +272,7 @@ Deno.serve(async (req) => {
   };
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const supabase = serviceSupabase;
 
     console.log(`Starting Squiglink sync (source: ${stats.dataSource})...`);
 
@@ -369,11 +434,7 @@ Deno.serve(async (req) => {
 
     // Try to update error status
     try {
-      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-      const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-      const supabase = createClient(supabaseUrl, supabaseServiceKey);
-      
-      await supabase
+      await serviceSupabase
         .from("index_metadata")
         .update({
           sync_status: "error",
