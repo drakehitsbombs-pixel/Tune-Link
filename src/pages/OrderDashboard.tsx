@@ -28,6 +28,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { PACKAGES, ADDON_TASTE } from "@/lib/constants";
+import { logger } from "@/lib/logger";
 
 interface Order {
   id: string;
@@ -124,7 +125,7 @@ export default function OrderDashboard() {
       
       setLoading(false);
     } catch (error) {
-      console.error('Error fetching order:', error);
+      logger.error('fetchOrder', error);
       setLoading(false);
     }
   };
@@ -172,7 +173,7 @@ export default function OrderDashboard() {
       setRevisionDialogOpen(false);
       fetchOrder();
     } catch (error) {
-      console.error('Error submitting revision:', error);
+      logger.error('submitRevision', error);
       toast({
         title: "Something went wrong",
         description: "Please try again.",
@@ -181,6 +182,13 @@ export default function OrderDashboard() {
     } finally {
       setSubmittingRevision(false);
     }
+  };
+  
+  const getSignedUrl = async (path: string): Promise<string> => {
+    const { data } = await supabase.storage
+      .from('uploads')
+      .createSignedUrl(path, 3600); // 1 hour expiry
+    return data?.signedUrl || '';
   };
   
   const getFileUrl = (path: string) => {

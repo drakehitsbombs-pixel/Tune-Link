@@ -117,7 +117,18 @@ export function useSyncSquiglink() {
 
   return useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke("sync-squiglink");
+      // Get current session to include auth token
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error("Authentication required");
+      }
+
+      const { data, error } = await supabase.functions.invoke("sync-squiglink", {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
+      });
       
       if (error) throw error;
       return data;

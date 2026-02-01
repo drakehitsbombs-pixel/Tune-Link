@@ -14,6 +14,8 @@ import { ChevronLeft, ChevronRight, Upload, Check, AlertCircle } from "lucide-re
 import { DEVICE_TYPES, EQ_APPS, DISLIKES, GOALS, GENRES, TIPS_TYPES } from "@/lib/constants";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { logger } from "@/lib/logger";
+import { validateFile, getAllowedExtensions } from "@/lib/fileValidation";
 
 interface IntakeData {
   headphone_model: string;
@@ -108,7 +110,7 @@ export default function Intake() {
       setOrderValid(true);
       setLoading(false);
     } catch (error) {
-      console.error('Error checking order:', error);
+      logger.error('checkOrder', error);
       setLoading(false);
     }
   };
@@ -139,16 +141,18 @@ export default function Intake() {
     if (!files || !orderId) return;
     
     for (const file of Array.from(files)) {
-      if (file.size > 10 * 1024 * 1024) {
+      // Validate file type and size
+      const validation = validateFile(file, 'intake');
+      if (!validation.valid) {
         toast({
-          title: "File too large",
-          description: "Please upload files under 10MB.",
+          title: "Invalid file",
+          description: validation.error?.message || "File validation failed",
           variant: "destructive",
         });
         continue;
       }
       
-      const fileExt = file.name.split('.').pop();
+      const fileExt = file.name.split('.').pop()?.toLowerCase();
       const fileName = `${orderId}/${Date.now()}.${fileExt}`;
       
       const { error } = await supabase.storage
@@ -218,7 +222,7 @@ export default function Intake() {
       
       navigate(`/order/${orderId}`);
     } catch (error) {
-      console.error('Submit error:', error);
+      logger.error('submitIntake', error);
       toast({
         title: "Something went wrong",
         description: "Please try again.",
