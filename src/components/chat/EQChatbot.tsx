@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from "react";
-import { Send, Sparkles, Trash2, X, Loader2 } from "lucide-react";
+import { Send, Sparkles, Trash2, X, Loader2, Sliders, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { useEQChat, ChatMessage } from "@/hooks/useEQChat";
+import { useEQChat, ChatMessage, EQPreset } from "@/hooks/useEQChat";
+import { formatFrequency, formatFilterType } from "@/hooks/useEQGenerator";
 import ReactMarkdown from "react-markdown";
 
 interface EQChatbotProps {
@@ -12,7 +13,64 @@ interface EQChatbotProps {
   onClose: () => void;
 }
 
-function MessageBubble({ message }: { message: ChatMessage }) {
+function PresetCard({ preset, onApply }: { preset: EQPreset; onApply: () => void }) {
+  return (
+    <div className="mt-3 p-3 bg-primary/5 border border-primary/20 rounded-lg">
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-2">
+          <Sliders className="w-4 h-4 text-primary" />
+          <span className="font-medium text-sm">{preset.name}</span>
+        </div>
+        <span className="text-xs text-muted-foreground">
+          {preset.filters.length} bands
+        </span>
+      </div>
+      
+      {/* Filter summary */}
+      <div className="flex flex-wrap gap-1 mb-3">
+        {preset.filters.slice(0, 4).map((filter) => (
+          <span
+            key={filter.id}
+            className={cn(
+              "text-xs px-1.5 py-0.5 rounded",
+              filter.gain > 0 ? "bg-green-500/10 text-green-600" : "bg-red-500/10 text-red-600"
+            )}
+          >
+            {formatFrequency(filter.freq)} {filter.gain > 0 ? "+" : ""}{filter.gain}dB
+          </span>
+        ))}
+        {preset.filters.length > 4 && (
+          <span className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+            +{preset.filters.length - 4} more
+          </span>
+        )}
+      </div>
+
+      {preset.preamp !== 0 && (
+        <p className="text-xs text-muted-foreground mb-2">
+          Preamp: {preset.preamp > 0 ? "+" : ""}{preset.preamp} dB
+        </p>
+      )}
+
+      <Button
+        size="sm"
+        className="w-full gap-2"
+        onClick={onApply}
+      >
+        <ExternalLink className="w-3.5 h-3.5" />
+        Apply to Viewer
+      </Button>
+    </div>
+  );
+}
+
+function MessageBubble({ 
+  message, 
+  onApplyPreset 
+}: { 
+  message: ChatMessage;
+  onApplyPreset: (preset: EQPreset) => void;
+}) {
   const isUser = message.role === "user";
 
   return (
@@ -33,9 +91,17 @@ function MessageBubble({ message }: { message: ChatMessage }) {
         {isUser ? (
           <p className="whitespace-pre-wrap">{message.content}</p>
         ) : (
-          <div className="prose prose-sm dark:prose-invert max-w-none [&>p]:mb-2 [&>ul]:mb-2 [&>ol]:mb-2 [&>p:last-child]:mb-0">
-            <ReactMarkdown>{message.content}</ReactMarkdown>
-          </div>
+          <>
+            <div className="prose prose-sm dark:prose-invert max-w-none [&>p]:mb-2 [&>ul]:mb-2 [&>ol]:mb-2 [&>p:last-child]:mb-0">
+              <ReactMarkdown>{message.content}</ReactMarkdown>
+            </div>
+            {message.preset && (
+              <PresetCard 
+                preset={message.preset} 
+                onApply={() => onApplyPreset(message.preset!)} 
+              />
+            )}
+          </>
         )}
       </div>
     </div>
@@ -44,7 +110,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
 
 export function EQChatbot({ isOpen, onClose }: EQChatbotProps) {
   const [input, setInput] = useState("");
-  const { messages, isLoading, error, sendMessage, clearChat } = useEQChat();
+  const { messages, isLoading, error, sendMessage, applyPresetToViewer, clearChat } = useEQChat();
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -68,6 +134,11 @@ export function EQChatbot({ isOpen, onClose }: EQChatbotProps) {
       sendMessage(input);
       setInput("");
     }
+  };
+
+  const handleApplyPreset = (preset: EQPreset) => {
+    applyPresetToViewer(preset);
+    onClose();
   };
 
   if (!isOpen) return null;
@@ -117,8 +188,7 @@ export function EQChatbot({ isOpen, onClose }: EQChatbotProps) {
             </div>
             <h4 className="font-medium mb-1">Hi, I'm TuneBot!</h4>
             <p className="text-sm text-muted-foreground mb-4">
-              I can help you find your perfect sound. Tell me about your
-              headphones and what you're looking for!
+              I can help you find your perfect sound and generate EQ presets you can apply directly!
             </p>
             <div className="flex flex-wrap gap-2 justify-center">
               {[
@@ -139,7 +209,11 @@ export function EQChatbot({ isOpen, onClose }: EQChatbotProps) {
         ) : (
           <div className="space-y-1">
             {messages.map((message) => (
-              <MessageBubble key={message.id} message={message} />
+              <MessageBubble 
+                key={message.id} 
+                message={message} 
+                onApplyPreset={handleApplyPreset}
+              />
             ))}
             {isLoading && messages[messages.length - 1]?.role === "user" && (
               <div className="flex justify-start mb-3">
@@ -169,7 +243,7 @@ export function EQChatbot({ isOpen, onClose }: EQChatbotProps) {
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about EQ settings..."
+            placeholder="Describe your ideal sound..."
             disabled={isLoading}
             className="flex-1"
           />

@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { 
   Share2, Check, Zap, Sparkles, ChevronRight, ChevronLeft,
@@ -20,6 +20,8 @@ import { useViewerStateV2 } from "@/hooks/useViewerStateV2";
 import { addToRecentModels, type SearchableModel } from "@/hooks/useModelSearch";
 import { cn } from "@/lib/utils";
 import type { FrequencyPoint } from "@/types/audio";
+import { EQFilter, FilterType } from "@/hooks/useEQGenerator";
+import { logger } from "@/lib/logger";
 
 // Generate mock frequency response for EQ processing
 function generateMockCurve(offset = 0): FrequencyPoint[] {
@@ -49,9 +51,46 @@ function generateMockCurve(offset = 0): FrequencyPoint[] {
   return points;
 }
 
+// Parse EQ preset from URL
+function parseEQPresetFromURL(presetParam: string | null): { filters: EQFilter[]; preamp: number; name: string } | null {
+  if (!presetParam) return null;
+  
+  try {
+    const decoded = decodeURIComponent(presetParam);
+    const data = JSON.parse(decoded);
+    
+    if (!data.filters || !Array.isArray(data.filters)) return null;
+    
+    const filters: EQFilter[] = data.filters
+      .map((f: Record<string, unknown>, i: number) => {
+        const type = f.type as string;
+        if (!["lowShelf", "highShelf", "peaking", "notch"].includes(type)) {
+          return null;
+        }
+        return {
+          id: i + 1,
+          type: type as FilterType,
+          freq: Math.round(Math.max(20, Math.min(20000, Number(f.freq) || 1000))),
+          gain: Math.round((Number(f.gain) || 0) * 10) / 10,
+          q: Math.round(Math.max(0.5, Math.min(10, Number(f.q) || 1)) * 10) / 10,
+        };
+      })
+      .filter((f: EQFilter | null): f is EQFilter => f !== null);
+    
+    return {
+      filters,
+      preamp: Number(data.preamp) || 0,
+      name: String(data.name || "AI Preset"),
+    };
+  } catch (e) {
+    logger.error("Failed to parse EQ preset from URL", e);
+    return null;
+  }
+}
+
 export default function ModelViewer() {
   const { id } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   
@@ -94,6 +133,7 @@ export default function ModelViewer() {
     setEQGoal,
     setEQResult,
     setEQConstraints,
+    setPreamp,
     setPreventClipping,
     setShowEQPreview,
     onEQGenerated,
@@ -101,6 +141,31 @@ export default function ModelViewer() {
     resetView,
     generateShareUrl,
   } = viewerState;
+
+  // Apply EQ preset from URL on mount
+  useEffect(() => {
+    const presetParam = searchParams.get("eqpreset");
+    if (presetParam) {
+      const preset = parseEQPresetFromURL(presetParam);
+      if (preset && preset.filters.length > 0) {
+        // Apply the preset
+        setEQResult({
+          filters: preset.filters,
+          summary: [`Applied "${preset.name}" from TuneBot`],
+        });
+        setPreamp(preset.preamp);
+        
+        toast.success(`Applied EQ preset: ${preset.name}`, {
+          description: `${preset.filters.length} filters loaded`,
+        });
+        
+        // Remove the preset from URL to keep it clean
+        const newParams = new URLSearchParams(searchParams);
+        newParams.delete("eqpreset");
+        setSearchParams(newParams, { replace: true });
+      }
+    }
+  }, []); // Only run once on mount
 
   // Generate mock model curve for EQ processing
   const modelCurve = useMemo(() => {
