@@ -21,13 +21,78 @@ When giving EQ recommendations:
 4. Provide specific, actionable EQ suggestions with approximate frequencies and gains
 5. Explain WHY each adjustment helps achieve their goals
 
+IMPORTANT: When you have enough information to make specific EQ recommendations, you MUST use the generate_eq_preset tool to create a preset that users can apply directly. Always include 3-8 filter bands based on the user's needs.
+
+Filter types:
+- "lowShelf": Boosts/cuts frequencies below the target (use for bass adjustments)
+- "highShelf": Boosts/cuts frequencies above the target (use for treble adjustments)
+- "peaking": Boosts/cuts a specific frequency band (most common)
+- "notch": Very narrow cut to remove specific problem frequencies
+
+Common frequency ranges:
+- Sub-bass: 20-60 Hz (rumble, impact)
+- Bass: 60-250 Hz (warmth, body)
+- Low-mids: 250-500 Hz (fullness, muddiness if too much)
+- Midrange: 500-2000 Hz (vocals, instruments)
+- Upper-mids: 2000-4000 Hz (presence, harshness)
+- Treble: 4000-8000 Hz (clarity, sibilance)
+- Air: 8000-20000 Hz (sparkle, detail)
+
 Keep responses conversational but informative. Use plain language for beginners, but be ready to get technical if they ask.
-
-Format EQ suggestions like this when giving specific bands:
-- Low shelf at 105Hz: +3dB (adds warmth and body)
-- Peak at 3kHz: -2dB, Q=2 (reduces harshness)
-
 Always encourage experimentation and remind users that personal preference matters most.`;
+
+const eqPresetTool = {
+  type: "function",
+  function: {
+    name: "generate_eq_preset",
+    description: "Generate an EQ preset with parametric filters that users can apply to the viewer. Use this when you have enough information to make specific EQ recommendations.",
+    parameters: {
+      type: "object",
+      properties: {
+        name: {
+          type: "string",
+          description: "A descriptive name for this preset (e.g., 'Warm Bass Boost', 'Harshness Fix', 'Vocal Clarity')"
+        },
+        filters: {
+          type: "array",
+          description: "Array of EQ filter bands (3-8 filters recommended)",
+          items: {
+            type: "object",
+            properties: {
+              type: {
+                type: "string",
+                enum: ["lowShelf", "highShelf", "peaking", "notch"],
+                description: "Filter type"
+              },
+              freq: {
+                type: "number",
+                description: "Center frequency in Hz (20-20000)"
+              },
+              gain: {
+                type: "number",
+                description: "Gain in dB (-12 to +12, negative for cuts)"
+              },
+              q: {
+                type: "number",
+                description: "Q factor (0.5-10, lower = wider, higher = narrower)"
+              }
+            },
+            required: ["type", "freq", "gain", "q"]
+          }
+        },
+        preamp: {
+          type: "number",
+          description: "Preamp gain in dB (usually negative to prevent clipping, e.g., -3)"
+        },
+        description: {
+          type: "string",
+          description: "Brief explanation of what this preset does and why"
+        }
+      },
+      required: ["name", "filters", "preamp", "description"]
+    }
+  }
+};
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -35,7 +100,7 @@ serve(async (req) => {
   }
 
   try {
-    const { messages } = await req.json();
+    const { messages, generatePreset } = await req.json();
     
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
@@ -46,7 +111,18 @@ serve(async (req) => {
       );
     }
 
-    console.log("Starting EQ chat request with", messages.length, "messages");
+    console.log("Starting EQ chat request with", messages.length, "messages, generatePreset:", generatePreset);
+
+    const requestBody: Record<string, unknown> = {
+      model: "google/gemini-3-flash-preview",
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...messages,
+      ],
+      stream: true,
+      tools: [eqPresetTool],
+      tool_choice: generatePreset ? { type: "function", function: { name: "generate_eq_preset" } } : "auto",
+    };
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -54,14 +130,7 @@ serve(async (req) => {
         Authorization: `Bearer ${LOVABLE_API_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...messages,
-        ],
-        stream: true,
-      }),
+      body: JSON.stringify(requestBody),
     });
 
     if (!response.ok) {
